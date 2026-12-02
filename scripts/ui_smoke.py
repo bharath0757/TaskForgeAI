@@ -92,12 +92,45 @@ def navigate(page: Page, view: str, mobile: bool = False) -> None:
         expect(page.locator("#menu-button")).to_have_attribute("aria-expanded", "false")
 
 
-def no_page_overflow(page: Page) -> None:
-    dimensions = page.evaluate("""() => ({
-        viewport: document.documentElement.clientWidth,
-        document: document.documentElement.scrollWidth
-    })""")
-    assert dimensions["document"] <= dimensions["viewport"] + 1, dimensions
+def no_page_overflow(page: Page, view: str) -> None:
+    dimensions = page.evaluate("""() => {
+        const viewport = document.documentElement.clientWidth;
+        const selector = node => node.tagName.toLowerCase() +
+            (node.id ? '#' + node.id : '') +
+            [...node.classList].map(name => '.' + name).join('');
+        const clippingAncestor = node => {
+            for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+                if (['auto', 'scroll', 'hidden', 'clip'].includes(getComputedStyle(parent).overflowX)) {
+                    return selector(parent);
+                }
+            }
+            return null;
+        };
+        return {
+            viewport,
+            document: document.documentElement.scrollWidth,
+            hash: location.hash,
+            title: document.querySelector('#page-title').textContent,
+            overflowing: [...document.body.querySelectorAll('*')].map(node => {
+                const rect = node.getBoundingClientRect();
+                const style = getComputedStyle(node);
+                return {
+                    selector: selector(node), left: rect.left, right: rect.right,
+                    width: rect.width, clientWidth: node.clientWidth,
+                    scrollWidth: node.scrollWidth, display: style.display,
+                    overflowX: style.overflowX, minWidth: style.minWidth,
+                    gridTemplateColumns: style.gridTemplateColumns,
+                    clippingAncestor: clippingAncestor(node),
+                    parent: node.parentElement ? selector(node.parentElement) : null
+                };
+            }).filter(node => node.width > 0 && node.right > viewport + 1).slice(0, 30)
+        };
+    }""")
+    dimensions["checked_view"] = view
+    if dimensions["document"] > dimensions["viewport"] + 1:
+        (ARTIFACTS / f"mobile-overflow-{view}.json").write_text(
+            json.dumps(dimensions, indent=2), encoding="utf-8")
+        raise AssertionError("Page overflow: " + json.dumps(dimensions, indent=2))
 
 
 def main() -> None:
@@ -189,13 +222,13 @@ def main() -> None:
                     page.set_viewport_size({"width": 375, "height": 812})
                     for view in VIEWS:
                         navigate(page, view, mobile=True)
-                        no_page_overflow(page)
+                        no_page_overflow(page, view)
                     navigate(page, "overview", mobile=True)
                     page.screenshot(path=str(ARTIFACTS / "mobile-overview.png"), full_page=True)
                     navigate(page, "candidates", mobile=True)
                     candidate_button.click()
                     expect(detail).to_be_visible()
-                    no_page_overflow(page)
+                    no_page_overflow(page, "candidate-dialog")
                     page.screenshot(path=str(ARTIFACTS / "mobile-candidate-detail.png"), full_page=True)
                     page.keyboard.press("Escape")
                     completed.append("375px mobile navigation, all-view overflow, and candidate dialog")
