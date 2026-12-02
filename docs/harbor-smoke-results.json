@@ -1,0 +1,29 @@
+{
+  "scope": "Manually authored Harbor smoke fixture; not a generated Click task",
+  "harbor_version": "0.25.0",
+  "source_commit": "f8dcde119eb1c8da136b102c4c242bdb438c21c1",
+  "workflow_run": "https://github.com/bharath0757/TaskForgeAI/actions/runs/46917674847",
+  "actual_generated_click_tasks_accepted": 0,
+  "trials": {
+    "oracle": {
+      "reward": 1,
+      "job": "tf-oracle-2ed2a240f546491ba21908936dbb7daa",
+      "trial_id": "5455bc35-a290-4bbd-9361-a128aa5174b3",
+      "task_name": "gb-solutions/manual-smoke",
+      "task_checksum": "936e18a12c7b7a57fd035992d2979235f1ab0c1a469cffdda7bf687d65fcc630",
+      "started_at": "2026-12-02T15:42:23.353564Z",
+      "finished_at": "2026-12-02T15:42:45.666109Z",
+      "exception_info": null
+    },
+    "nop": {
+      "reward": 0,
+      "job": "tf-nop-1f8001412b3145d4a1b1c78589ee5094",
+      "trial_id": "a9d90ff4-338f-45b9-b010-3f69fe9d6181",
+      "task_name": "gb-solutions/manual-smoke",
+      "task_checksum": "936e18a12c7b7a57fd035992d2979235f1ab0c1a469cffdda7bf687d65fcc630",
+      "started_at": "2026-12-02T15:42:51.316158Z",
+      "finished_at": "2026-12-02T15:43:07.146460Z",
+      "exception_info": null
+    }
+  }
+}

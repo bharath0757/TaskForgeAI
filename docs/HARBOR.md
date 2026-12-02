@@ -19,6 +19,17 @@ The wrapper writes `/logs/verifier/reward.txt` with `1.0` or `0.0` after interpr
 
 Each evaluation creates a unique job directory and expects exactly one completed trial per agent. Trial-level and step-level exceptions are rejected even when a reward is present. Raw per-trial results and host command outcomes are preserved privately.
 
-Source inspection establishes the intended version-specific contract. It does **not** establish runtime compatibility. The manual fixture and full generated packages still require execution with Docker and Harbor 0.25.0. The fixture tests Harbor plumbing, not Click behavior.
+The version-specific contract has now also been exercised by the manually authored fixture in [GitHub Actions run 46917674847](https://github.com/bharath0757/TaskForgeAI/actions/runs/46917674847), using TaskForge source commit `f8dcde119eb1c8da136b102c4c242bdb438c21c1` and Harbor **0.25.0**:
+
+| Actual manual-fixture trial | Reward | Trial exceptions |
+|---|---|---|
+| Oracle | 1.0 | None recorded |
+| NOP | 0.0 | None recorded |
+
+The [machine-readable result summary](harbor-smoke-results.json) distinguishes this real hosted execution from simulated unit-test outcomes. The fixture establishes package/evaluator plumbing only. It does not count as an automatically generated feature task, and it does not verify Click behavior or the full generated-package exporter. Those evaluations remain pending.
+
+[Harbor rerun 46919159315](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159315) also passed using source commit `37590cb06e7f64c57205858348855b7ad5ad3968`, which has the passing desktop/mobile browser checks.
+
+The local Windows execution environment still has no available Docker Linux engine or installed Harbor runtime. Hosted success does not imply those local prerequisites are fixed.
 
 Official problem references inspected: [Innodata event](https://innodata.com/events/innodata-hackathon-2026/) and [organizer challenge page](https://hack2skill.com/event/innodata/). They support a reusable strategy, sample packages, validation evidence and live demo. No organizer-approved Click SHA, exact deadline or solo eligibility has been confirmed in this implementation.

@@ -6,7 +6,7 @@ Generate. Verify. Package. Repeat.
 
 TaskForge AI turns a pinned Python repository into feature-development task candidates, independently requests tests and reference implementations, and accepts a task only after all twelve validation gates pass. The initial target is Pallets Click.
 
-**Current status: tested core implementation, not a completed benchmark submission.** The offline suite verifies contracts, local Git operations, orchestration, security rejection rules, reports and simulated gate outcomes. No real Click tasks have been accepted. Docker, live generation and Harbor trials have not run in this environment. See [implementation status](IMPLEMENTATION_STATUS.md) for exact results and remaining work.
+**Current status: verified core, browser UI and manual Harbor integration, not a completed benchmark submission.** All **90 offline tests** pass in [Linux/Windows Python 3.12/3.13 CI](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159070), and [eight desktop/mobile browser test groups](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159248) pass with synthetic fixture data. A separate [real Harbor 0.25.0 smoke run](https://github.com/bharath0757/TaskForgeAI/actions/runs/46917674847) passed **Oracle 1.0 / NOP 0.0** without trial exceptions. No automatically generated Click tasks have been accepted; live generation and full Click validation remain pending. See [implementation status](IMPLEMENTATION_STATUS.md) for exact results and remaining work.
 
 ## Why it exists
 
@@ -135,7 +135,7 @@ Run the manually authored fixture before generating real tasks:
 uv run --no-sync taskforge benchmark tasks/manual-smoke --output jobs/manual-smoke --json
 ```
 
-The fixture is committed separately and never counts toward the 3–5 generated-task target. Its base image tag is provisional. The integration workflow can run it on a GitHub Linux runner when dispatched.
+The fixture is committed separately and never counts toward the 3-5 generated-task target. Its base image tag is provisional. The integration workflow runs on relevant pull-request changes or manual dispatch. [Its real hosted run](https://github.com/bharath0757/TaskForgeAI/actions/runs/46917674847), from source commit `f8dcde119eb1c8da136b102c4c242bdb438c21c1`, completed Oracle=1.0 and NOP=0.0 without trial exceptions. See [the result summary](docs/harbor-smoke-results.json). Reproduce the fixture on your intended demo host before evaluating generated tasks.
 
 ## Evidence and revalidation
 
@@ -156,7 +156,9 @@ uv run --no-sync taskforge serve --port 8765
 
 Open `http://127.0.0.1:8765` in your browser. The dashboard includes run history, candidate filters, quality gates, mutations, Harbor results and provenance. It refreshes from a read-only loopback API; its workflow guide shows commands to run in your terminal. It does not start generation, expose API credentials or serve private bundle files. Keep generation running in a separate terminal when you want to watch its progress. Stop the server with Ctrl+C.
 
-The UI uses semantic tables, keyboard focus, a skip link and responsive layout. No full WCAG conformance claim is made; browser and assistive-technology checks remain pending.
+The UI uses semantic tables, keyboard focus, a skip link and responsive layout. [All eight browser smoke-test groups passed](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159248), including desktop interactions and all seven views at 375-pixel width. Tests use temporary synthetic data, so UI checks against actual generated-task evidence remain pending. No full WCAG conformance claim is made, and assistive-technology checks remain pending.
+
+See the [machine-readable UI results](docs/ui-smoke-results.json) and [screenshot archive](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159248/artifacts/15626156612). The screenshot artifact expires on 2026-12-09; the committed summary remains available.
 
 ## Tests and known limits
 
@@ -169,7 +171,7 @@ uv run --no-sync mypy src/taskforge
 uv run --no-sync pytest --cov=taskforge --cov-report=term-missing
 ```
 
-The core CI runs Python 3.12/3.13 on Linux and Windows. Extended quality/security checks and the Harbor fixture are separate manual workflows. The 85% coverage target and clean lint/type/security scans have not yet been verified locally.
+The core CI passed **90 offline tests**, package installation and installed CLI checks on Linux and Windows with Python 3.12/3.13. The Harbor fixture also passed a separate actual hosted evaluation. Browser checks run in a separate Playwright workflow, and extended quality/security checks are manually dispatched. The 85% coverage target and clean lint/type/security scans have not yet been verified locally.
 
 See [API contracts](docs/API.md), [validation semantics](docs/VALIDATION.md) and [reproduction steps](docs/REPRODUCIBILITY.md) for integration details. CI action references are pinned to verified commits; [CI.md](docs/CI.md) records their sources and remaining supply-chain work.
 
@@ -188,7 +190,7 @@ See [API contracts](docs/API.md), [validation semantics](docs/VALIDATION.md) and
 
 Security boundaries and limitations are detailed in [THREAT_MODEL.md](docs/THREAT_MODEL.md). Docker isolation is not sufficient for deliberately hostile workloads; use a disposable VM and independent trusted verification. Generated code shares a Python interpreter with pytest and may attempt to manipulate it. Harbor environment hardening needs an executed audit before real tasks are submission-ready.
 
-There are currently **zero accepted real tasks and no actual Oracle/NOP rewards**. Remaining blockers are a confirmed baseline, live provider access, Docker execution, Harbor installation and final quality/security verification. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the exact continuation checklist.
+There are currently **zero accepted generated Click tasks**. Actual Oracle/NOP rewards are available for the separate manual smoke fixture only. Remaining blockers are a confirmed Click baseline, live provider access, full Click task validation, local Docker/Harbor availability and final quality/security verification. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the exact continuation checklist.
 
 ## Team and attribution
 

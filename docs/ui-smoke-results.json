@@ -1,0 +1,28 @@
+{
+  "scope": "Chromium browser smoke checks using temporary synthetic UI evidence only",
+  "source_commit": "37590cb06e7f64c57205858348855b7ad5ad3968",
+  "workflow_run": "https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159248",
+  "screenshots_artifact": "https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159248/artifacts/15626156612",
+  "screenshots_archive_sha256": "606ea6fc1fd8a7545b8d0bc73ddccc30083955ad310912251fe7068d34b153d9",
+  "screenshots_artifact_expires_at": "2026-12-09T15:49:33Z",
+  "runner": "ubuntu-24.04",
+  "python": "3.12",
+  "playwright": "1.56.0",
+  "successful": true,
+  "check_groups": 8,
+  "mobile_width_px": 375,
+  "checks": [
+    "Empty workspace and pause/refresh",
+    "Navigation through all seven dashboard views",
+    "Synthetic candidate loading with escaped untrusted text",
+    "Search and status filtering",
+    "Candidate dialog, keyboard containment, Escape and focus return",
+    "Workflow command guide and keyboard dismissal",
+    "Mobile navigation and no page overflow in all seven views and candidate dialog",
+    "No JavaScript page errors or console errors"
+  ],
+  "limitations": [
+    "Uses synthetic fixture data, not generated Click benchmark evidence",
+    "Does not establish full accessibility conformance or cross-browser compatibility"
+  ]
+}

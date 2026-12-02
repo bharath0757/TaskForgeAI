@@ -2,7 +2,7 @@
 
 **Project:** TaskForge AI · **Team:** GB Solutions · **Leader:** G Bharath
 
-This is a working, offline-tested implementation checkpoint. It is not a completed hackathon submission. Actual accepted Click tasks: **0**. Actual Harbor trials: **0**.
+This is a working implementation checkpoint with verified cross-platform core CI and a real hosted Harbor smoke evaluation. It is not a completed hackathon submission. Actual accepted Click tasks: **0**. The committed smoke summary records **2 actual manual-fixture Harbor trials**, with **Oracle 1.0 / NOP 0.0** and no recorded trial exceptions; the subsequent rerun also passed.
 
 ## Completed and verified
 
@@ -16,19 +16,24 @@ This is a working, offline-tested implementation checkpoint. It is not a complet
 - Integrated a read-only local UI server and seven dashboard views: overview, runs, candidates, gates, mutations, Harbor and provenance. Includes search/filtering, candidate dialogs, live refresh/pause, asynchronous prerequisite checks and terminal command guidance.
 - Verified API privacy boundaries, loopback HTTP routing, host/origin restrictions, secret redaction, safe HTML text rendering, mock rejection, missing-gate rejection and malformed-result handling.
 - Generated the core `uv.lock` offline and verified lock consistency.
-- Created the manually authored Harbor smoke fixture. It remains separate from generated feature tasks.
-- Added cross-platform Python CI, separate extended quality jobs and a manually dispatched Harbor fixture workflow.
-- GitHub CI verified the tests, package installation and installed CLI on Linux with Python 3.12 and 3.13. An initial Windows CI failure exposed a test assertion comparing a short temporary path with its canonical form; the assertion now compares resolved paths. Final cross-platform CI status is visible on the draft PR.
+- Created and executed the manually authored Harbor smoke fixture. It remains separate from generated feature tasks. [Hosted Harbor 0.25.0 run](https://github.com/bharath0757/TaskForgeAI/actions/runs/46917674847) passed Oracle at 1.0 and NOP at 0.0 without trial exceptions, from source commit `f8dcde119eb1c8da136b102c4c242bdb438c21c1`.
+- Added cross-platform Python CI, separate extended quality jobs, a Harbor fixture workflow and a browser UI workflow. Harbor checks run on relevant pull-request paths as well as manual dispatch; UI checks run on pushes and pull requests.
+- [Cross-platform core CI](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159070) passed all **90 offline tests**, package installation and installed CLI checks on Linux and Windows with Python 3.12 and 3.13. An initial Windows CI failure exposed a temporary-path assertion; it now compares resolved paths.
+- [Browser UI run](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159248), from source commit `37590cb06e7f64c57205858348855b7ad5ad3968`, passed all **eight browser test groups**: desktop interaction, all seven views at 375-pixel width, search/filter behavior, dialog keyboard/focus return, workflow guidance, safe XSS text rendering and JavaScript error checks. These checks use temporary synthetic fixture data; browser testing with actual generated-task evidence and formal accessibility auditing remain pending.
 
 Latest automated test results are recorded in [docs/verification.json](docs/verification.json), produced by `python scripts/verify.py`. These are offline core, local Git and same-process loopback HTTP tests. Docker and Harbor outcomes in unit tests are simulated and do not count as benchmark evidence.
+
+The separate real Harbor fixture results are recorded in [docs/harbor-smoke-results.json](docs/harbor-smoke-results.json) and the hosted run linked above. They prove the manual fixture's evaluator plumbing, not automatically generated Click-task correctness.
+
+Browser results are summarized in [docs/ui-smoke-results.json](docs/ui-smoke-results.json). The [desktop/mobile screenshot archive](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159248/artifacts/15626156612) is retained through 2026-12-09. A [subsequent Harbor rerun](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159315) also passed at the browser-tested source commit `37590cb06e7f64c57205858348855b7ad5ad3968`.
 
 ## Implemented but not runtime-verified
 
 - Restricted Docker execution and cleanup.
 - Live HTTP model integration, genuine novelty discovery and real generation quality.
 - Full Click regression, feature, mutant and repeatability execution.
-- Harbor package execution and Oracle/NOP trials.
-- Browser-rendered UI layout, interactive flows and accessibility auditing. Node syntax and static HTML/ARIA checks pass; browser tools timed out reaching the sandboxed local server. Same-process HTTP integration tests pass.
+- Generated Click Harbor-package execution and its Oracle/NOP trials. Only the separate manual fixture has completed real evaluation.
+- Browser UI validation with actual generated Click evidence and formal accessibility auditing. The eight desktop/mobile browser smoke-test groups with temporary synthetic data have passed, alongside Node syntax, static HTML/ARIA and same-process HTTP checks.
 - Standalone distribution build and the extended Ruff, mypy, coverage, Bandit and dependency audits. Local downloads were blocked; Linux CI package installation passed, but no passing extended quality/security claim is made.
 
 ## Commands actually executed
@@ -38,6 +43,9 @@ Latest automated test results are recorded in [docs/verification.json](docs/veri
 - `node --check src/taskforge/web/app.js` and static HTML ID/ARIA/asset checks.
 - `uv lock --offline` and `uv lock --check --offline` using a writable project cache.
 - Local temporary Git repository creation, pinned-object analysis, binary-preserving snapshots and actual patch application through automated tests.
+- Hosted Linux/Windows Python 3.12/3.13 CI: compilation, 90 offline tests, package installation and installed CLI checks.
+- Hosted Linux Docker/Harbor 0.25.0: manual-fixture Oracle and NOP evaluation through `taskforge benchmark`, with actual rewards and exception checks.
+- Hosted Ubuntu 24.04 / Playwright 1.56.0 / Chromium: `python scripts/ui_smoke.py`, passing all eight groups with temporary synthetic data, including all seven views at 375-pixel width.
 - Attempted GitHub clone, pip/uv dependency installation, Docker version/info, WSL listing and browser preview access; blockers below were observed.
 
 ## Defects found and corrected
@@ -53,20 +61,20 @@ Latest automated test results are recorded in [docs/verification.json](docs/veri
 
 1. Docker client exists, but the Linux engine is unavailable. WSL reports access denied in this environment.
 2. Shell network access cannot resolve GitHub/PyPI. The connected GitHub API works and is used for source commits.
-3. Harbor is not installed. Python 3.13.7 and uv 0.13.12 are available; the default `python` command points to older Python 3.9.1, so use a 3.12+ interpreter explicitly.
+3. Harbor is not installed locally. The hosted Linux fixture has passed with Harbor 0.25.0. Locally, Python 3.13.7 and uv 0.13.12 are available; the default `python` command points to older Python 3.9.1, so use a 3.12+ interpreter explicitly.
 4. No organizer-approved Click commit SHA is supplied. The baseline field remains empty; no approval is invented.
 5. No live provider has been configured or tested. Default generation remains explicitly mock.
-6. Browser tools cannot connect to the development server across execution sandboxes, preventing visual end-to-end checks here.
+6. Local browser tools could not reach the development server across execution sandboxes. Hosted browser checks resolved the smoke-test blocker and passed desktop/mobile flows; this does not claim local browser access was repaired.
 
 ## Remaining work and exact continuation order
 
 1. Use a supported Linux/WSL2 environment with Docker running. Install the core and Harbor 0.25.0 following README.
-2. Run the manual Harbor smoke fixture; preserve complete real Oracle and NOP results. Resolve any version/runtime differences.
+2. Reproduce the now-passing manual Harbor smoke fixture on the intended demonstration host and preserve its real results. The hosted proof is complete; local engine availability remains unresolved.
 3. Clone Click, verify the intended full baseline SHA and configure an immutable validation image. Mark the baseline provisional until organizer confirmation.
 4. Configure an approved live HTTPS provider and model. Run discovery, inspect real repository-grounded candidates, then generate one task through all gates.
 5. Harden and audit Harbor agent/verifier isolation, container restrictions and interrupted-job cleanup. Address in-process pytest spoofing before claiming hostile-code containment.
 6. Run all extended quality jobs, fix actual lint/type/security failures, and measure coverage against the 85% target. Lock optional transitive dependencies and complete image provenance.
-7. Start `taskforge serve`, verify desktop/mobile rendering and keyboard dialogs/search/filters against real evidence, and run accessibility tooling. Fix issues before claiming conformance.
+7. Verify the UI against real generated evidence and run accessibility tooling. Desktop/mobile synthetic-fixture smoke tests have passed; full accessibility conformance is not claimed.
 8. Add bounded worker concurrency, richer context retrieval, alternate-correct-solution checks and stronger interruption recovery where needed. Current validation is sequential.
 9. Generate approximately 3–5 actual accepted, diverse tasks. Preserve rejections and report the real shortfall if the budget cannot achieve that count.
 10. Confirm organizer SHA, submission requirements, deadline and eligibility; prepare the live demo and submission branch.
