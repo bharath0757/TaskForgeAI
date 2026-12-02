@@ -1,0 +1,14 @@
+{
+  "timestamp_utc": "2026-12-02T15:32:05.805609+00:00",
+  "python": "3.13.7",
+  "command": "python scripts/verify.py",
+  "scope": "Offline core, local Git and loopback HTTP tests; simulated Docker/Harbor outcomes only",
+  "tests_run": 90,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "duration_seconds": 19.71,
+  "successful": true,
+  "actual_click_tasks_accepted": 0,
+  "actual_harbor_trials_executed": 0
+}
