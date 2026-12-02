@@ -134,7 +134,8 @@ class RepositoryCase(unittest.TestCase):
         file = self.path / "click.toml"
         file.write_text('repository_path="repo"\noutput="out"\nteam="GB Solutions"\n')
         config = load_config(file)
-        self.assertEqual(Path(config.output), self.path / "out")
+        self.assertEqual(Path(config.output), (self.path / "out").resolve())
+        self.assertEqual(Path(config.repository_path), (self.path / "repo").resolve())
 
     def test_candidate_ranking_is_weighted(self) -> None:
         self.assertAlmostEqual(self.bundle.candidate.score, .5)

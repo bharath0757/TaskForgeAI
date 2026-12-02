@@ -18,6 +18,7 @@ This is a working, offline-tested implementation checkpoint. It is not a complet
 - Generated the core `uv.lock` offline and verified lock consistency.
 - Created the manually authored Harbor smoke fixture. It remains separate from generated feature tasks.
 - Added cross-platform Python CI, separate extended quality jobs and a manually dispatched Harbor fixture workflow.
+- GitHub CI verified the tests, package installation and installed CLI on Linux with Python 3.12 and 3.13. An initial Windows CI failure exposed a test assertion comparing a short temporary path with its canonical form; the assertion now compares resolved paths. Final cross-platform CI status is visible on the draft PR.
 
 Latest automated test results are recorded in [docs/verification.json](docs/verification.json), produced by `python scripts/verify.py`. These are offline core, local Git and same-process loopback HTTP tests. Docker and Harbor outcomes in unit tests are simulated and do not count as benchmark evidence.
 
@@ -28,7 +29,7 @@ Latest automated test results are recorded in [docs/verification.json](docs/veri
 - Full Click regression, feature, mutant and repeatability execution.
 - Harbor package execution and Oracle/NOP trials.
 - Browser-rendered UI layout, interactive flows and accessibility auditing. Node syntax and static HTML/ARIA checks pass; browser tools timed out reaching the sandboxed local server. Same-process HTTP integration tests pass.
-- Clean package installation/build and the extended Ruff, mypy, coverage, Bandit and dependency audits. Downloads were blocked, so no passing quality/security claim is made.
+- Standalone distribution build and the extended Ruff, mypy, coverage, Bandit and dependency audits. Local downloads were blocked; Linux CI package installation passed, but no passing extended quality/security claim is made.
 
 ## Commands actually executed
 
