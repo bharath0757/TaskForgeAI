@@ -1,0 +1,30 @@
+team = "GB Solutions"
+leader = "G Bharath"
+repository_url = "https://github.com/pallets/click.git"
+# Relative to this file: a sibling checkout next to TaskForgeAI.
+repository_path = "../../click"
+# Required: the full 40-character commit SHA. No organizer SHA has been supplied.
+baseline = ""
+baseline_status = "provisional"
+source_dir = "src/click"
+regression_dir = "tests"
+provider = "mock"
+model = "deterministic-v1"
+# Build a trusted baseline image first; replace with its immutable sha256 image ID.
+image = ""
+output = "../evidence"
+
+[policy]
+candidate_multiplier = 3
+max_repairs = 2
+min_mutants = 3
+max_mutants = 5
+repeats = 2
+timeout_seconds = 180
+cpus = 2
+memory_mb = 2048
+pids = 128
+max_requests = 100
+max_output_tokens = 12000
+request_timeout = 90
+request_retries = 2

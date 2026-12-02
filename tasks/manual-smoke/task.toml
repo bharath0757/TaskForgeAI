@@ -1,0 +1,15 @@
+schema_version = "1.4"
+[task]
+name = "gb-solutions/manual-smoke"
+authors = [{ name = "G Bharath" }]
+[metadata]
+team = "GB Solutions"
+manual_fixture = true
+[agent]
+timeout_sec = 60.0
+[verifier]
+timeout_sec = 60.0
+[environment]
+cpus = 1
+memory_mb = 512
+network_mode = "no-network"

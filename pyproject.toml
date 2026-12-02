@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taskforge-ai"
+version = "0.1.0"
+description = "Evidence-first feature-development task generation by GB Solutions"
+requires-python = ">=3.12"
+authors = [{name = "G Bharath, GB Solutions"}]
+readme = "README.md"
+license = "MIT"
+dependencies = []
+
+[project.scripts]
+taskforge = "taskforge.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+taskforge = ["web/*.html", "web/*.css", "web/*.js"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src/taskforge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
