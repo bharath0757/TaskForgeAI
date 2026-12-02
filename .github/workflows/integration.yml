@@ -1,5 +1,11 @@
 name: Harbor manual fixture
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tasks/manual-smoke/**'
+      - 'src/taskforge/harbor.py'
+      - '.github/workflows/integration.yml'
 permissions:
   contents: read
 jobs:

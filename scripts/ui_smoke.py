@@ -1,0 +1,227 @@
+"""Real-browser UI smoke checks against a temporary, explicitly synthetic workspace.
+
+Run with PYTHONPATH=src after installing Playwright and its Chromium browser.
+No provider, Docker, Harbor, production evidence, or API key is used.
+"""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import threading
+from pathlib import Path
+from typing import Any
+
+from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import Page, expect, sync_playwright
+
+from taskforge.config import Config
+from taskforge.evidence import write_json
+from taskforge.models import Candidate, Status, Validation
+from taskforge.server import make_server
+
+
+ARTIFACTS = Path(".taskforge/ui-artifacts")
+BASELINE = "a" * 40
+TITLE = "UI TEST ONLY: option behavior <script>window.__uiXss=true</script>"
+VIEWS = {
+    "overview": "Workspace overview",
+    "runs": "Generation runs",
+    "candidates": "Feature candidates",
+    "gates": "Quality gates",
+    "mutations": "Mutation testing",
+    "harbor": "Harbor evaluations",
+    "provenance": "Reproducibility & provenance",
+}
+
+
+def test_probe(config: Config) -> dict[str, Any]:
+    """A deterministic test double; never calls host prerequisite commands."""
+    return {
+        "ready": False,
+        "checks": {
+            "python": {"ok": True, "version": "UI test fixture"},
+            "baseline": {"ok": False, "status": config.baseline_status},
+            "provider": {"ok": True, "mode": "mock — UI test only"},
+            "docker": {"ok": False, "detail": "Not executed in this UI smoke test"},
+            "harbor": {"ok": False, "detail": "Not executed in this UI smoke test"},
+        },
+    }
+
+
+def write_fixture(root: Path) -> Candidate:
+    candidate = Candidate(
+        title=TITLE,
+        family="ui-test-options",
+        current_behavior="Synthetic UI fixture only; no repository behavior was evaluated.",
+        proposed_behavior="Exercise dashboard filtering and rejected-candidate inspection.",
+        evidence=["src/click/core.py"],
+        scores=dict(testability=.5, usefulness=.5, feasibility=.5, compatibility=.5, diversity=.5),
+        rationale="Explicitly mocked UI test data. Not a generated or accepted benchmark task.",
+    )
+    run_id = "ui-smoke-test-only"
+    directory = root / "runs" / run_id
+    write_json(directory / "run.json", {
+        "run_id": run_id,
+        "status": "shortfall",
+        "requested": 1,
+        "accepted": 0,
+        "mock": True,
+        "dry_run": False,
+        "duration_seconds": 0.0,
+        "candidate_count": 1,
+        "baseline": BASELINE,
+        "started_at": "2026-12-02T00:00:00Z",
+    })
+    write_json(directory / "candidates.json", [candidate])
+    report = Validation(candidate.id, "b" * 64, BASELINE, True)
+    report.set_gate("G02", Status.FAIL, "live novelty evidence", "synthetic UI fixture",
+                    "UI TEST ONLY: mock artifacts cannot be accepted")
+    write_json(directory / f"{candidate.id}-attempt-0" / "validation.json", report)
+    return candidate
+
+
+def navigate(page: Page, view: str, mobile: bool = False) -> None:
+    if mobile:
+        page.get_by_role("button", name="Toggle navigation").click()
+        expect(page.locator("#menu-button")).to_have_attribute("aria-expanded", "true")
+    page.locator(f'a[data-view="{view}"]').click()
+    expect(page.locator("#page-title")).to_have_text(VIEWS[view])
+    expect(page.locator(f'a[data-view="{view}"]')).to_have_attribute("aria-current", "page")
+    if mobile:
+        expect(page.locator("#menu-button")).to_have_attribute("aria-expanded", "false")
+
+
+def no_page_overflow(page: Page) -> None:
+    dimensions = page.evaluate("""() => ({
+        viewport: document.documentElement.clientWidth,
+        document: document.documentElement.scrollWidth
+    })""")
+    assert dimensions["document"] <= dimensions["viewport"] + 1, dimensions
+
+
+def main() -> None:
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    browser_errors: list[str] = []
+    completed: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="taskforge-ui-test-") as temporary:
+        evidence = Path(temporary) / "evidence"
+        server = make_server(Config(output=str(evidence)), 0, test_probe)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        page: Page | None = None
+        try:
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(headless=True)
+                context = browser.new_context(viewport={"width": 1440, "height": 1000},
+                                              reduced_motion="reduce", locale="en-US")
+                page = context.new_page()
+                page.set_default_timeout(10000)
+                page.on("pageerror", lambda error: browser_errors.append(str(error)))
+                page.on("console", lambda message: browser_errors.append(message.text)
+                        if message.type == "error" else None)
+                try:
+                    page.goto(f"http://127.0.0.1:{server.server_port}", wait_until="networkidle")
+                    expect(page.locator("#workspace-content")).to_have_attribute("aria-busy", "false")
+                    expect(page.get_by_role("heading", name="Your first run starts here")).to_be_visible()
+                    expect(page.get_by_role("heading", name="No candidates evaluated yet")).to_be_visible()
+                    expect(page.locator("#connection-banner")).to_be_hidden()
+                    page.get_by_role("button", name="Pause updates").click()
+                    expect(page.locator("#poll-button")).to_have_attribute("aria-pressed", "true")
+                    page.screenshot(path=str(ARTIFACTS / "desktop-empty.png"), full_page=True)
+                    completed.append("Actual empty state and pause control")
+
+                    for view in VIEWS:
+                        navigate(page, view)
+                    expect(page.get_by_role("heading", name="No artifact identities yet")).to_be_visible()
+                    completed.append("All seven desktop navigation views")
+
+                    candidate = write_fixture(evidence)
+                    with page.expect_response(lambda response: response.url.endswith("/api/state")):
+                        page.get_by_role("button", name="Refresh evidence").click()
+                    expect(page.locator("#nav-candidate-count")).to_have_text("1")
+                    navigate(page, "candidates")
+                    candidate_button = page.get_by_role("button", name=TITLE, exact=True)
+                    expect(candidate_button).to_be_visible()
+                    expect(page.locator("#workspace-content .status-badge.rejected")).to_have_text("Rejected")
+                    expect(page.locator("#workspace-content .chip").filter(has_text="Mock")).to_be_visible()
+                    assert page.evaluate("() => window.__uiXss") is None
+                    assert page.locator("#workspace-content script").count() == 0
+                    completed.append("Live evidence refresh and escaped mock fixture content")
+
+                    search = page.locator("#candidate-search")
+                    search.fill("not-a-candidate")
+                    expect(page.get_by_role("heading", name="No matching candidates")).to_be_visible()
+                    search.fill(candidate.id)
+                    expect(candidate_button).to_be_visible()
+                    page.locator("#candidate-status").select_option("accepted")
+                    expect(page.get_by_role("heading", name="No matching candidates")).to_be_visible()
+                    page.locator("#candidate-status").select_option("rejected")
+                    expect(candidate_button).to_be_visible()
+                    search.fill("")
+                    page.screenshot(path=str(ARTIFACTS / "desktop-candidates.png"), full_page=True)
+                    completed.append("Candidate search and outcome filters")
+
+                    candidate_button.click()
+                    detail = page.get_by_role("dialog", name=TITLE, exact=True)
+                    expect(detail).to_be_visible()
+                    expect(detail.get_by_text("Mock generation", exact=True)).to_be_visible()
+                    expect(detail.get_by_role("heading", name="Quality gate evidence")).to_be_visible()
+                    expect(detail.get_by_text(candidate.id, exact=True)).to_be_visible()
+                    page.keyboard.press("Tab")
+                    assert page.evaluate("() => document.querySelector('#candidate-dialog').contains(document.activeElement)")
+                    page.keyboard.press("Escape")
+                    expect(detail).to_be_hidden()
+                    expect(candidate_button).to_be_focused()
+                    completed.append("Candidate dialog, keyboard containment, Escape and focus return")
+
+                    workflow_button = page.get_by_role("button", name="Run workflow", exact=True)
+                    workflow_button.click()
+                    workflow = page.get_by_role("dialog", name="Start with real evidence.", exact=True)
+                    expect(workflow).to_be_visible()
+                    expect(workflow.locator("code")).to_have_count(3)
+                    expect(workflow.locator("code").first).to_have_text("uv run --no-sync taskforge doctor --json")
+                    page.keyboard.press("Escape")
+                    expect(workflow).to_be_hidden()
+                    expect(workflow_button).to_be_focused()
+                    completed.append("Workflow guide and keyboard dismissal")
+
+                    page.set_viewport_size({"width": 375, "height": 812})
+                    for view in VIEWS:
+                        navigate(page, view, mobile=True)
+                        no_page_overflow(page)
+                    navigate(page, "overview", mobile=True)
+                    page.screenshot(path=str(ARTIFACTS / "mobile-overview.png"), full_page=True)
+                    navigate(page, "candidates", mobile=True)
+                    candidate_button.click()
+                    expect(detail).to_be_visible()
+                    no_page_overflow(page)
+                    page.screenshot(path=str(ARTIFACTS / "mobile-candidate-detail.png"), full_page=True)
+                    page.keyboard.press("Escape")
+                    completed.append("375px mobile navigation, all-view overflow, and candidate dialog")
+
+                    assert not browser_errors, "Browser errors: " + "\n".join(browser_errors)
+                    completed.append("No JavaScript page errors or console errors")
+                except Exception:
+                    try:
+                        page.screenshot(path=str(ARTIFACTS / "failure.png"), full_page=True)
+                    except PlaywrightError as screenshot_error:
+                        print(f"Failure screenshot could not be captured: {screenshot_error}")
+                    raise
+                finally:
+                    (ARTIFACTS / "browser-errors.json").write_text(
+                        json.dumps(browser_errors, indent=2), encoding="utf-8")
+                    (ARTIFACTS / "completed-checks.json").write_text(
+                        json.dumps({"fixture_only": True, "checks": completed}, indent=2),
+                        encoding="utf-8")
+                    context.close()
+                    browser.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+    print(f"UI smoke checks passed ({len(completed)} groups). All evidence was temporary UI test data.")
+
+
+if __name__ == "__main__":
+    main()
