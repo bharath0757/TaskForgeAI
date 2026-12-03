@@ -1,14 +1,20 @@
 {
-  "timestamp_utc": "2026-12-03T13:23:36.512180+00:00",
+  "timestamp_utc": "2026-12-03T13:47:50.533497+00:00",
   "python": "3.13.7",
   "command": "python scripts/verify.py",
   "scope": "Offline core, local Git and loopback HTTP tests; simulated Docker/Harbor outcomes only",
-  "tests_run": 160,
+  "tests_run": 161,
   "failures": 0,
   "errors": 0,
   "skipped": 0,
-  "duration_seconds": 27.622,
+  "duration_seconds": 44.195,
   "successful": true,
+  "api_dependency_versions": {
+    "fastapi": "0.111.0",
+    "pydantic": "1.10.26",
+    "httpx": "0.25.0"
+  },
+  "api_dependency_environment": "local compatibility modules; pinned API requirements unverified",
   "actual_click_tasks_accepted": 0,
   "actual_harbor_trials_executed": 0
 }

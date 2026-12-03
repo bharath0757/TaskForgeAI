@@ -1,0 +1,13 @@
+{
+  "checked_at": "2026-12-03T13:41:14.240Z",
+  "scope": "Actual integrated browser and backend; no fixture results",
+  "backend_transport": "stdlib",
+  "run_id": "run-1575eb87fc62409f959f3b33667c532d",
+  "status": "blocked",
+  "accepted_generated_tasks": 0,
+  "launch_http_status": 202,
+  "actual_event_replay": true,
+  "actual_run_rendered": true,
+  "browser_page_errors": [],
+  "limitation": "Generation stopped at unavailable prerequisites; no generated task or Harbor success is claimed."
+}

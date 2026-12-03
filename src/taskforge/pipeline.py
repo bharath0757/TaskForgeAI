@@ -194,7 +194,7 @@ def _generate(
         state["status"] = "complete" if state["accepted"] == count else "shortfall"
         state["shortfall"] = count - state["accepted"]
         return state
-    except Cancelled:
+    except (Cancelled, KeyboardInterrupt):
         state["status"] = "cancelled"
         raise
     except (ContractError, OSError) as exc:
@@ -210,6 +210,11 @@ def _generate(
 
 
 def resume(config: Config, run_file: Path) -> dict[str, Any]:
+    with generation_lease(Path(config.output)):
+        return _resume(config, run_file)
+
+
+def _resume(config: Config, run_file: Path) -> dict[str, Any]:
     """Revalidate saved bundles in a new run; no LLM calls and no stale gate reuse."""
     previous = read_json(run_file)
     if previous.get("baseline") != config.baseline or previous.get("config_hash") != digest(config):

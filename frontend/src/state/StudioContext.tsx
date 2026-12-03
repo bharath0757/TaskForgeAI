@@ -98,9 +98,18 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const root = document.documentElement;
+    // Apply foreground and surface tokens in the same paint. Interpolating
+    // sidebar backgrounds against immediately changed text loses AA contrast.
+    root.classList.add('tf-theme-changing');
     root.classList.remove('dark', 'light');
     root.classList.add(theme);
     window.localStorage.setItem('taskforge-theme', theme);
+    void root.offsetHeight;
+    const frame = window.requestAnimationFrame(() => root.classList.remove('tf-theme-changing'));
+    return () => {
+      window.cancelAnimationFrame(frame);
+      root.classList.remove('tf-theme-changing');
+    };
   }, [theme]);
 
   useEffect(() => {

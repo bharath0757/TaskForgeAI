@@ -8,16 +8,43 @@ Pinned Git objects are read without checking out the original repository. Binary
 
 Docker validation runs non-root, without network, with dropped capabilities, no-new-privileges, a read-only root, read-only repository/verifier mounts, CPU/memory/PID limits, bounded execution and forced cleanup. The result directory is the only writable host mount. No API keys or Docker socket enter generated workloads.
 
-The live provider uses HTTPS, disallows redirects, limits request count and response size, and records hashes/usage instead of prompt transcripts. The evidence bundle still contains private tests and solutions; do not publish it as the dashboard. Dashboard content is escaped and uses no scripts or external assets.
+The default provider is local Ollama. Endpoint validation permits numeric loopback
+or localhost, normalizes localhost to numeric loopback, rejects redirects and
+cloud-backed aliases, and does not inherit HTTP proxy settings. Bounded requests,
+context fitting, schema validation and model digests constrain and identify
+inference. An optional HTTPS provider exists but is not needed or configured.
+No inference endpoint or provider credentials enter untrusted workloads.
+
+Evidence bundles contain private tests and solutions. The public API uses explicit
+projections and a small artifact allowlist, rejects traversal/symlinks/junctions,
+and checks accepted package integrity. Static reports are escaped and script-free.
+Studio renders code as text and uses same-origin CSP. Mutating HTTP requests need
+an exact allowed Host/Origin and per-process CSRF token; ambiguous headers,
+duplicate JSON fields, non-finite numbers and oversized bodies are rejected.
+The API is local single-operator software, not internet-facing authentication.
+
+Harbor packages now use a root-owned trusted verifier parent, root-protected
+reward/verifier files and unprivileged pytest child processes. Generated imports
+no longer run as the reward-writing root process. Child groups are terminated
+before parsing reports. Trusted Compose overrides add no-new-privileges, a bounded
+PID count, a temporary filesystem and a reduced capability set. The parent still
+needs CHOWN/DAC_OVERRIDE/FOWNER/SETUID/SETGID/KILL for verification setup; the
+unprivileged child does not retain those capabilities. These changes have source
+and fixture coverage, but actual Linux container enforcement remains unverified.
 
 ## Known limitations requiring further work
 
 - Python code can monkeypatch pytest or otherwise forge in-process test evidence. AST restrictions and a model review do not prove the absence of malicious behavior. For hostile evaluations, use a disposable VM and independently trusted verification.
-- Imported source code can inspect or alter writable container state. The main Docker runner is hardened, but Harbor agent/verifier isolation and resource-policy enforcement still require runtime auditing. Do not claim the same restrictions for unexecuted Harbor jobs.
+- Imported source code can inspect writable container state and potentially forge
+  its pytest/JUnit output. Privilege separation protects the trusted reward writer
+  but does not establish an independent semantic test oracle. Harbor resource
+  enforcement and isolation still require runtime auditing.
 - Shell-client timeouts trigger forced cleanup for TaskForge's direct Docker runs. Harbor owns its trial lifecycle; interruption/timeout cleanup of Harbor jobs is not yet proven.
 - Non-root users and read-only mounts do not protect against Docker/runtime/kernel vulnerabilities.
 - Local evidence JSON is not signed or tamper-proof. Only runs from a trusted operator workspace should be considered evidence.
-- Configured provider endpoints receive repository context. Use only an approved endpoint; cost accounting has request/token bounds but no monetary limit.
+- Local model responses and repository documentation may contain prompt injection.
+  They are treated as data. Review is heuristic, not a proof that all malicious
+  behavior or solution leakage is excluded. Default operation incurs no paid API cost.
 - Development image tags, apt repositories and optional tool transitive dependencies are not fully pinned. Record immutable image provenance and lock all dependencies before submission.
 - Secret scanning is heuristic; no completed Gitleaks audit is claimed. Never put actual secrets in fixture inputs or prompts.
 - HTTP logs redact configured keys and common token shapes, but arbitrary sensitive business content cannot be automatically identified.

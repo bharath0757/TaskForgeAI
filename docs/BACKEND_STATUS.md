@@ -10,7 +10,7 @@ Shared baseline: `4ec36ca670081fc5d0557ead0a8b5a22b02614f1`.
   bounded run orchestration; cooperative cancellation; cross-process generation
   lease; restart recovery; real event journals/replay; safe artifact allowlist;
   Studio launch/event/log compatibility adapters; strict duplicate JSON rejection.
-- Completed and verified: 160 tests passed on Python 3.13.7 in the local
+- Completed and verified: 161 tests passed on Python 3.13.7 in the local
   compatibility dependency environment; Ruff 0.16.1 lint and formatting passed.
   Six tests exercise FastAPI 0.111.0 / Pydantic 1.10.26 / httpx 0.25.0 from
   locally available pure Python compatibility modules. The pinned API versions
@@ -20,7 +20,12 @@ Shared baseline: `4ec36ca670081fc5d0557ead0a8b5a22b02614f1`.
   capability/process restrictions; Docker execution on this host.
 - Blocked: live generation (Ollama/model), Docker Linux engine, local Harbor,
   Click checkout, package downloads. Prerequisites will be rechecked.
-- In progress: final frontend integration using Gemini commit c555dbe904ab9eb2fe23642b9809e3e998dfd5e2.
+- Completed and verified: backend and Gemini frontend merged without conflicts into
+  integration/submission; TypeScript, ESLint, 9 Vitest tests and both Vite builds
+  pass. Actual browser-to-backend launch/replay/rendering of a blocked run passes.
+- Completed and verified: user-approved theme-transition accessibility repair;
+  all three unchanged Playwright tests pass, including dark/light axe assertions.
+  The directly owned Vite harness also exits with code 0 (3 passed in 12.1s).
 - Actual accepted generated tasks: zero. Historical manual Harbor fixture is separate.
 
 The pre-fix snapshot had 136 tests, 122 passed, 10 failed, 4 errored. Fresh
@@ -28,3 +33,7 @@ results are in verification.json. Targets for 85% coverage, clean mypy/Bandit/
 dependency audits, pinned FastAPI installation and package build remain unverified
 where tooling cannot be installed. Optional API/development dependencies are
 directly pinned; their complete transitive lock is outstanding.
+
+The normal Windows terminal also reported the Docker Linux-engine named pipe
+missing when run-live.ps1 was executed. The operator is starting Docker Desktop;
+live generation remains blocked until docker info and the other prerequisites pass.

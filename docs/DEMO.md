@@ -1,5 +1,17 @@
 # Five-minute demonstration
 
+Current integrated checkpoint: use `D:/workspace/taskforge-submission` on
+`integration/submission`. Start `taskforge serve --port 8765` and open the
+same-origin Studio. Its New run dialog calls the actual backend; unavailable
+prerequisites produce a blocked run with real events and zero accepted tasks.
+The executed example is documented in integrated-browser-results.json.
+
+For a live generation demo, first complete `scripts/run-live.ps1 -Count 1
+-CandidateBudget 3` from a normal Windows PowerShell session with Docker's Linux
+engine ready and the coding model installed. Do not skip prerequisite failures.
+There is currently no accepted generated task to demonstrate. The steps below
+describe the intended full demo only after their corresponding evidence exists.
+
 1. Explain Track 1 and why missing dependencies must not count as a missing feature.
 2. Run `taskforge doctor --json`; show actual prerequisites and the baseline status.
 3. Run `analyze`, then live `discover`, and inspect the candidate evidence paths.

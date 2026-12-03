@@ -1,6 +1,9 @@
 # Implementation design
 
-The application has one process, filesystem evidence, a provider protocol and an injected Docker sandbox. There is no backend service or external database.
+The application has a local backend process, filesystem evidence, a provider
+protocol and a restricted Docker sandbox. No external database or queue service
+is required. TaskForge Studio is the React client, served as an embedded bundle
+from the same numeric-loopback origin by default.
 
 `models.py` contains strict recursive decoding and typed artifact contracts. `config.py` resolves paths relative to configuration. `repository.py` reads the exact Git commit and indexes public APIs using AST. `generation.py` isolates stage payloads. `providers.py` supplies deterministic mock fixtures and a bounded HTTPS JSON adapter. `security.py` rejects unsafe artifacts before execution.
 
@@ -8,4 +11,42 @@ The application has one process, filesystem evidence, a provider protocol and an
 
 Source code, configuration, provider/model identifiers, prompt version, artifact hashes, baseline SHA and image ID bind provenance. Cached analysis keys include baseline, source directory and generator version. Validation results are never reused from cache.
 
-The initial runtime deliberately uses standard-library dataclasses, argparse and unittest so it can run in the constrained offline Windows environment. pytest remains the generated-task test runner inside containers. Adding Pydantic/Typer is optional follow-up work, not a claim that those libraries are already in use. Sequential validation is the current supported behavior; bounded concurrency and cancellation-aware multi-process orchestration remain pending.
+The core uses standard-library dataclasses, argparse and unittest for offline
+operation. pytest runs generated tests inside containers. FastAPI is an optional
+transport in asgi.py over the same BackendAPI/RunService implementation, not a
+second pipeline. Its pinned dependencies are requirements-api.txt.
+
+`run_service.py` owns durable queued/running/terminal records and sequence-numbered
+event journals. `control.py` supplies cooperative cancellation checkpoints, stage
+events and an OS-held generation lease. Server restarts mark interrupted managed
+runs blocked. The lease prevents API and CLI generation from sharing an evidence
+directory concurrently. Independent test/patch requests may overlap only when
+the operator explicitly enables inference concurrency; the default is one.
+
+`http_api.py` implements the canonical v1 contract. `studio_api.py` projects the
+same real services through Gemini's existing endpoint names. Studio SSE uses
+default messages; v1 uses named events. Both share persistent event IDs. Public
+artifact access permits accepted instructions and sanitized validation only.
+Filesystem packages and raw evidence remain operator-controlled.
+
+```mermaid
+flowchart TD
+    R["Pinned Git objects"] --> I["Cached AST index"]
+    I --> D["Candidate discovery and ranking"]
+    D --> S["Structured specification"]
+    S --> T["Independent feature tests"]
+    S --> P["Independent reference patch"]
+    P --> M["Behavioral mutants"]
+    T --> V["Fail-closed gates"]
+    P --> V
+    M --> V
+    V --> H["Harbor Oracle and NOP"]
+    H --> A["Atomic accepted publication"]
+    V --> E["Rejection evidence"]
+```
+
+Tests do not receive the patch; patch generation does not receive hidden tests.
+The reviewer receives baseline/specification and both artifacts for novelty,
+alignment and leakage checks. Validation always reruns stored artifacts; cached
+analysis never substitutes for current execution. Alternative-correct-reference
+checking and parallel validation workers remain unimplemented.

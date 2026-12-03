@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-03",
+  "scope": "Executed integration checks on the merged source; frontend fixture tests are not generated-task evidence",
+  "node": "24.19.0",
+  "npm": "11.17.0",
+  "dependency_source": "Existing Gemini node_modules copied after clean offline npm ci failed with ENOTCACHED",
+  "checks": {
+    "typescript": {"command": "npm run typecheck", "exit_code": 0, "status": "passed"},
+    "eslint": {"command": "npm run lint", "exit_code": 0, "status": "passed"},
+    "vitest": {"command": "npm test", "exit_code": 0, "passed": 9, "test_files": 2},
+    "vite_split_and_embedded": {"command": "npm run build", "exit_code": 0, "status": "passed", "warning": "Embedded JS chunk is larger than 500 kB"},
+    "playwright": {"command": "node scripts/run-browser-tests.cjs", "exit_code": 0, "passed": 3, "duration_seconds": 12.1,
+      "coverage": ["real Python embedded server CSP and Local AI CSRF", "XSS-safe fixture text", "keyboard navigation", "responsive layout", "dark/light Overview axe checks", "backend unavailable state"],
+      "environment": "Existing Chromium cache; numeric-loopback preview; real Python launcher shim; unchanged frontend test files"}
+  },
+  "defect_fixed": {"type": "theme transition contrast", "observed_ratio": 3.49, "required_ratio": 4.5,
+    "change": "User-approved atomic theme token application; colors and layout preserved"},
+  "clean_install": {"status": "blocked", "command": "npm ci --offline --no-audit --no-fund", "error": "ENOTCACHED: zustand-4.5.7.tgz unavailable in this session cache"},
+  "historical_attempts": [
+    {"status": "blocked", "reason": "Default session Playwright browser cache path was empty"},
+    {"status": "failed", "reason": "Original theme transition triggered color-contrast violations"},
+    {"status": "infrastructure_error", "test_assertions_passed": 3, "reason": "npm/Vite web-server plugin teardown timed out before direct-process harness was added"}
+  ],
+  "actual_generated_tasks_accepted": 0,
+  "actual_generated_task_harbor_rewards": null
+}

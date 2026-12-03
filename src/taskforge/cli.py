@@ -232,6 +232,9 @@ def main(argv: list[str] | None = None) -> int:
             print("TaskForge AI | GB Solutions")
             print(json.dumps(jsonable(result), indent=2, allow_nan=False))
         return code
+    except KeyboardInterrupt:
+        print("TaskForge: cancelled by operator", file=sys.stderr)
+        return 130
     except (ContractError, OSError, ValueError) as exc:
         error = {"error": str(exc), "status": "blocked_or_invalid"}
         print(json.dumps(error) if args.json else "TaskForge: " + str(exc), file=sys.stderr)

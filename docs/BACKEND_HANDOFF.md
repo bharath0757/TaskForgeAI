@@ -41,3 +41,15 @@ Test evidence: 160 local tests passed; Ruff lint/format passed. FastAPI tests
 used local compatibility versions, not the pinned versions. See verification.json,
 BACKEND_STATUS.md and runtime-verification.json for scope and blockers. The final
 backend and integration SHAs will be listed in FINAL_SUBMISSION_REPORT.md.
+
+Integration update: both branches merged without conflicts into
+`integration/submission` at `D:/workspace/taskforge-submission`. The user
+explicitly authorized a theme-transition accessibility fix after a measured
+contrast failure. Only frontend/src/index.css, frontend/src/state/StudioContext.tsx
+and their generated embedded assets were changed for this fix. Gemini's handoff
+and status files remain unchanged. Dark/light colors and layout were preserved.
+
+On restricted Windows hosts, scripts/run-browser-tests.cjs runs the unchanged
+frontend browser tests with a directly owned Vite process and a numeric-loopback
+URL. Set PLAYWRIGHT_BROWSERS_PATH to the real cache and TASKFORGE_TEST_PYTHON to
+Python 3.12+; preload scripts/ci/python-launcher.cjs via NODE_OPTIONS if needed.

@@ -15,7 +15,10 @@ build/
 dist/
 .taskforge/
 evidence/runs/
+evidence/
 evidence/private/
 tasks/accepted/
 tasks/staging/
 jobs/
+configs/*.local.toml
+debug.log

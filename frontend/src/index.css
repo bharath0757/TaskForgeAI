@@ -170,6 +170,14 @@ dialog.tf-dialog::backdrop {
   border-radius: 8px;
 }
 
+/* Theme palettes change atomically, preserving text contrast between paints. */
+html.tf-theme-changing,
+html.tf-theme-changing *,
+html.tf-theme-changing *::before,
+html.tf-theme-changing *::after {
+  transition: none !important;
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -393,6 +393,19 @@ class RepositoryCase(unittest.TestCase):
         self.assertEqual(result["accepted"], 0)
         self.assertEqual(len(result["attempts"]), 1)
 
+    def test_cli_interrupt_persists_cancelled_run_and_releases_lease(self) -> None:
+        with (
+            patch("taskforge.pipeline.discover", side_effect=KeyboardInterrupt),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            generate(self.config, 1)
+        files = list((Path(self.config.output) / "runs").glob("*/run.json"))
+        self.assertEqual(len(files), 1)
+        self.assertEqual(read_json(files[0])["status"], "cancelled")
+        self.assertEqual(read_json(files[0])["accepted"], 0)
+        # A subsequent run proves that interruption released the OS lease.
+        self.assertEqual(generate(self.config, 1, dry_run=True)["status"], "dry_run")
+
     def test_dry_run_never_validates(self) -> None:
         with patch("taskforge.pipeline.validate", side_effect=AssertionError("no execution")):
             result = generate(self.config, 1, dry_run=True)

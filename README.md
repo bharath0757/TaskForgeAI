@@ -1,202 +1,214 @@
 # TaskForge AI
 
-**GB Solutions · Team leader: G Bharath · Innodata AI Hackathon, Track 1**
+**GB Solutions · Team leader: G Bharath · Innodata AI Hackathon · Track 1**
 
 Generate. Verify. Package. Repeat.
 
-TaskForge AI turns a pinned Python repository into feature-development task candidates, independently requests tests and reference implementations, and accepts a task only after all twelve validation gates pass. The initial target is Pallets Click.
+TaskForge AI discovers feature-development opportunities in a pinned Python
+repository, generates specifications, independent tests and reference patches,
+then validates candidates through twelve mandatory gates. TaskForge Studio is
+the React interface for actual run evidence. Track 2 is outside this project.
 
-**Current status: verified core, browser UI and manual Harbor integration, not a completed benchmark submission.** All **90 offline tests** pass in [Linux/Windows Python 3.12/3.13 CI](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159070), and [eight desktop/mobile browser test groups](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159248) pass with synthetic fixture data. A separate [real Harbor 0.25.0 smoke run](https://github.com/bharath0757/TaskForgeAI/actions/runs/46917674847) passed **Oracle 1.0 / NOP 0.0** without trial exceptions. No automatically generated Click tasks have been accepted; live generation and full Click validation remain pending. See [implementation status](IMPLEMENTATION_STATUS.md) for exact results and remaining work.
+**Current submission status: blocked on live execution prerequisites. Accepted
+automatically generated Click tasks: 0.** The integrated application works, but
+this is not a completed benchmark submission. See
+[FINAL_SUBMISSION_REPORT.md](FINAL_SUBMISSION_REPORT.md) for measured checks,
+commit identities and remaining work. Manual fixtures and mocks never count
+toward the proposed target of 3–5 accepted generated tasks.
 
-## Why it exists
+## Setup and startup
 
-Track 1 asks for a reusable strategy that generates clear requirements, reference implementations, feature tests and regression evidence from a supplied repository. TaskForge uses repository-derived API context, independent generation requests, behavioral fail-before/pass-after checks and deliberately incorrect variants. It retains rejection reasons instead of converting missing checks into successes.
+Use local branch `integration/submission` in `D:\workspace\taskforge-submission`.
+`main` has not changed. These local branch commits must be pushed before another
+machine can clone them. With Python 3.12+, Git, Node/npm and network access:
 
-## Architecture
-
-```mermaid
-flowchart TD
-    R["Pinned repository"] --> I["AST index and discovery"]
-    I --> S["Feature specification"]
-    S --> T["Independent tests"]
-    S --> P["Reference patch"]
-    T --> V["Docker quality gates"]
-    P --> V
-    V --> H["Harbor Oracle and NOP"]
-    H --> E["Accepted package"]
-    V --> A["Rejection evidence"]
-    H --> A
-```
-
-The test request never receives the reference patch. The patch request never receives generated tests. Repairs regenerate from baseline context, keeping artifacts separate. A reviewer checks novelty, alignment and leakage; this review is heuristic and is supported by executed gates, not treated as proof of security.
-
-## Requirements and setup
-
-- Python **3.12 or newer**, Git, and uv for package installation.
-- Docker with Linux containers for validation.
-- Harbor **exactly 0.25.0** for Oracle/NOP evaluations.
-- A local clone of Click, a verified full baseline SHA, and a compatible live provider for actual task generation.
-
-```bash
-git clone https://github.com/bharath0757/TaskForgeAI.git
-cd TaskForgeAI
-# Until merged, check out the implementation branch:
-git checkout feature/taskforge-core
+```powershell
 uv sync --locked
-uv pip install -r requirements-harbor.txt
-uv run --no-sync taskforge doctor --json
-```
-
-The core has no third-party runtime dependencies. It uses typed dataclasses with strict recursive decoding and argparse. This is a deliberate offline bootstrap deviation from the proposed Pydantic/Typer stack: package downloads were unavailable during implementation. `uv.lock` locks the dependency-free core; optional development and Harbor requirements pin direct dependencies but their transitive dependency locks remain pending. Initial installation still needs access to the pinned setuptools build dependency unless it is cached. Use `uv run --no-sync` after installing optional tools so commands use the prepared environment; a later exact `uv sync` may remove packages outside the core lockfile.
-
-Run the core directly without installation when package downloads are unavailable:
-
-```powershell
-$env:PYTHONPATH = "$PWD\src"
-python -m taskforge --help
-python -m unittest discover -s tests -v
-```
-
-Use your Python 3.12+ executable explicitly if `python --version` shows an older version. On POSIX shells, use `PYTHONPATH=src python -m taskforge --help`.
-
-## Configure Click and the execution image
-
-Clone Click separately; TaskForge never changes that original checkout:
-
-```bash
-git clone https://github.com/pallets/click.git ../click
-git -C ../click rev-parse HEAD
-docker build -f scripts/validation-image.Dockerfile -t taskforge-validation:dev .
-docker image inspect taskforge-validation:dev --format '{{.Id}}'
-```
-
-Edit `configs/click.toml`:
-
-- `repository_path` is resolved relative to the configuration file. The default `../../click` matches the sibling clone above.
-- Set `baseline` to the complete 40-character SHA you actually verified.
-- Keep `baseline_status = "provisional"` until the organizer confirms the SHA. No organizer baseline has been supplied or invented.
-- Set `image` to the immutable `sha256:...` ID returned by Docker. The image must contain Python, pytest and Git, and any dependencies required by the selected Click baseline.
-- For reproducible release builds, supply an immutable Python image digest using `--build-arg PYTHON_IMAGE=python@sha256:...`, and pin system packages. The development Dockerfile does not yet do the latter.
-- Set `provider = "http"` and `model` to your provider's model identifier for live generation.
-
-## Provider setup
-
-The HTTP adapter accepts an HTTPS chat-completions endpoint returning JSON in `choices[0].message.content`. Configure environment variables in your shell; TaskForge does not load `.env` automatically:
-
-```powershell
-$env:TASKFORGE_API_URL = "https://your-provider.example/v1/chat/completions"
-$env:TASKFORGE_API_KEY = "YOUR_KEY"
-```
-
-Do not commit keys. Requests enforce timeouts, a total request limit, a per-response token limit, capped transient retries and no redirects. Usage returned by the provider is recorded. Monetary pricing and hard spend caps are not implemented. Live API compatibility has not been exercised here.
-
-## Workflow
-
-```bash
-uv run --no-sync taskforge analyze --config configs/click.toml --json
-uv run --no-sync taskforge discover --config configs/click.toml --count 5 --json
-uv run --no-sync taskforge generate --config configs/click.toml --count 3 --dry-run --json
-uv run --no-sync taskforge generate --config configs/click.toml --count 3 --json
-uv run --no-sync taskforge report --config configs/click.toml --output evidence/dashboard.html
-```
-
-`--dry-run` performs discovery only; with a live provider it can still make an API request. It never performs validation. The default mock provider produces deliberately synthetic development artifacts; they always fail the live novelty gate and cannot be accepted. Its helper is a fixture, not the automated feature-discovery strategy.
-
-The live strategy proposes gaps from indexed public APIs, ranks by testability/usefulness/feasibility/compatibility/diversity (30/25/20/15/10), retrieves cited baseline files, generates a specification, makes independent test and patch requests, generates three mutants, and reviews the artifacts. Selection favors new feature families. Candidate budget is `3 × requested count`; the default permits two regeneration attempts per candidate. Execution is currently sequential; worker concurrency is not implemented.
-
-Commands return `0` for successful completion and `2` for invalid configuration, blocked prerequisites or generation shortfall. `--json` returns machine-readable output; errors go to stderr. All output is plain text, so `--no-color` is supported without terminal color dependence.
-
-## Validation gates
-
-| Gate | Acceptance requirement |
-|---|---|
-| G01 | Strict artifact contracts, patch boundaries and test structure |
-| G02 | Live generation and repository-informed novelty review |
-| G03 | Baseline regression suite passes |
-| G04 | Assertion failures before patch, covering every new criterion |
-| G05 | Patch applies, changes declared files and parses as Python |
-| G06 | Feature tests pass after patch |
-| G07 | Original regression suite still passes |
-| G08 | 3–5 distinct applicable behavioral mutants detected |
-| G09 | Every criterion maps to asserting tests |
-| G10 | Static restrictions plus leakage/alignment review |
-| G11 | Clean repeated baseline and patched runs agree |
-| G12 | Fresh complete Harbor Oracle=1.0 and NOP=0.0 trials |
-
-Missing dependencies, collection errors, timeouts, skips and missing JUnit reports never prove feature absence. Only assertion failures count as fail-before evidence; tests should explicitly assert that a new API exists before invoking it. Small mutation sets do not prove complete correctness, and surviving mutants require review for equivalence.
-
-## Harbor integration
-
-The exporter was implemented against the **v0.25.0 tagged source**, including schema version `1.4`, `[task]`, `memory_mb` and `network_mode`. Generic older `version="1.0"` examples are not used. See [version-specific notes](docs/HARBOR.md).
-
-Run the manually authored fixture before generating real tasks:
-
-```bash
-uv run --no-sync taskforge benchmark tasks/manual-smoke --output jobs/manual-smoke --json
-```
-
-The fixture is committed separately and never counts toward the 3-5 generated-task target. Its base image tag is provisional. The integration workflow runs on relevant pull-request changes or manual dispatch. [Its real hosted run](https://github.com/bharath0757/TaskForgeAI/actions/runs/46917674847), from source commit `f8dcde119eb1c8da136b102c4c242bdb438c21c1`, completed Oracle=1.0 and NOP=0.0 without trial exceptions. See [the result summary](docs/harbor-smoke-results.json). Reproduce the fixture on your intended demo host before evaluating generated tasks.
-
-## Evidence and revalidation
-
-Each run writes `evidence/runs/<run-id>/run.json`, discovery/rejection records, provider usage and per-attempt `bundle.json` and `validation.json`. Bundles contain private tests and solutions. Keep the evidence directory private. A validated package appears only in that attempt's `accepted-task/`; a `staged-task/` directory is not acceptance.
-
-```bash
-uv run --no-sync taskforge validate path/to/bundle.json --config configs/click.toml --json
-uv run --no-sync taskforge resume path/to/run.json --config configs/click.toml --json
-```
-
-These commands reuse stored artifacts and rerun validation from clean snapshots without LLM calls. Resume requires the original configuration hash. Cache reuse applies only to repository analysis; execution results are never reused as current proof. Exact stochastic regeneration is not promised.
-
-The static report reads actual reports, escapes text and excludes solution artifacts. For an interactive view of the same evidence, start the local dashboard:
-
-```bash
+uv pip install -r requirements-api.txt -r requirements-dev.txt -r requirements-harbor.txt
+cd frontend
+npm ci
+npm run build
+cd ..
 uv run --no-sync taskforge serve --port 8765
 ```
 
-Open `http://127.0.0.1:8765` in your browser. The dashboard includes run history, candidate filters, quality gates, mutations, Harbor results and provenance. It refreshes from a read-only loopback API; its workflow guide shows commands to run in your terminal. It does not start generation, expose API credentials or serve private bundle files. Keep generation running in a separate terminal when you want to watch its progress. Stop the server with Ctrl+C.
+Open `http://127.0.0.1:8765`. The default transport is the dependency-free loopback
+server. For FastAPI, install requirements-api.txt, then use
+`taskforge serve --transport fastapi --port 8765`. The core lock consistency check
+passed. Optional tools pin direct dependencies; complete transitive locking is
+outstanding. Initial installation still needs setuptools 80.9.0, which is not
+cached in this restricted session. API requirements are included in source packages.
 
-The UI uses semantic tables, keyboard focus, a skip link and responsive layout. [All eight browser smoke-test groups passed](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159248), including desktop interactions and all seven views at 375-pixel width. Tests use temporary synthetic data, so UI checks against actual generated-task evidence remain pending. No full WCAG conformance claim is made, and assistive-technology checks remain pending.
+Without installing the package, set `PYTHONPATH=src` and invoke
+`python -m taskforge` with a Python 3.12+ executable. The default host `python`
+may point to Python 3.9; select the newer executable explicitly.
 
-See the [machine-readable UI results](docs/ui-smoke-results.json) and [screenshot archive](https://github.com/bharath0757/TaskForgeAI/actions/runs/46919159248/artifacts/15626156612). The screenshot artifact expires on 2026-12-09; the committed summary remains available.
+`npm run build` creates both `frontend/dist/` and the embedded assets in
+`src/taskforge/web/`. `cd frontend; npm run dev` starts Vite on port 5173.
+Use the same-origin embedded server for POST integration: the current Vite proxy
+does not rewrite Host/Origin to satisfy the backend's strict policy.
 
-## Tests and known limits
+## Ollama, Docker, Click and the first real task
 
-```bash
-PYTHONPATH=src python -m unittest discover -s tests -v
-uv pip install -r requirements-dev.txt
-uv run --no-sync ruff check src tests
-uv run --no-sync ruff format --check src tests
-uv run --no-sync mypy src/taskforge
-uv run --no-sync pytest --cov=taskforge --cov-report=term-missing
+No paid API account or API key is required. The provider is Ollama, endpoint
+`http://127.0.0.1:11434`, default model `qwen2.5-coder:7b`, concurrency 1.
+Optional models are `qwen2.5-coder:14b` and `qwen3-coder:30b`. Start locally:
+
+```powershell
+$env:OLLAMA_HOST = '127.0.0.1:11434'
+$env:OLLAMA_NO_CLOUD = 'true'
+ollama serve
+# In another normal terminal:
+ollama pull qwen2.5-coder:7b
 ```
 
-The core CI passed **90 offline tests**, package installation and installed CLI checks on Linux and Windows with Python 3.12/3.13. The Harbor fixture also passed a separate actual hosted evaluation. Browser checks run in a separate Playwright workflow, and extended quality/security checks are manually dispatched. The 85% coverage target and clean lint/type/security scans have not yet been verified locally.
+Start Docker Desktop with Linux containers. Harbor must be exactly 0.25.0.
+The configurable provisional Click baseline is
+`b2e30a175449cfda909ee4fbf4a29a6a071cad53`, independently verified upstream as
+Click 8.4.2. Organizer approval is unconfirmed.
 
-See [API contracts](docs/API.md), [validation semantics](docs/VALIDATION.md) and [reproduction steps](docs/REPRODUCIBILITY.md) for integration details. CI action references are pinned to verified commits; [CI.md](docs/CI.md) records their sources and remaining supply-chain work.
+From a normal Windows PowerShell terminal:
 
-## Troubleshooting
+```powershell
+cd D:\workspace\taskforge-submission
+.\scripts\run-live.ps1 -Count 1 -CandidateBudget 3
+```
 
-| Symptom | Action |
+The helper checks model/engine readiness, installs tools, clones Click into the
+sibling `click` directory, resolves the baseline, builds the trusted validation
+image, records its immutable ID, runs the manual Harbor smoke and starts automated
+generation. It writes ignored `configs/live.local.toml`. Every gate remains
+mandatory. Shortfalls return nonzero. Increase to three tasks and a budget of nine,
+then five if resources permit. These are engineering targets, not official rules.
+
+```powershell
+taskforge doctor --config configs/live.local.toml --json
+taskforge analyze --config configs/live.local.toml --json
+taskforge discover --config configs/live.local.toml --count 5 --json
+taskforge generate --config configs/live.local.toml --count 1 --json
+taskforge serve --config configs/live.local.toml --port 8765
+```
+
+## Reusable strategy and validation
+
+Git objects and AST analysis index public APIs, signatures, docstrings, existing
+tests and documentation. Discovery proposes testable behavior gaps citing actual
+files. Candidates are ranked for testability, value, feasibility, compatibility
+and diversity; near duplicates are rejected. Selection favors different families.
+Final feature tasks are not hard-coded. Mock artifacts cannot pass live acceptance.
+
+The structured specification has unique acceptance-criterion IDs. The test
+generator receives specification/baseline context without the reference patch.
+The patch generator receives specification/baseline context without hidden tests.
+Mutants and reviews use separate stateless requests. Bounded repairs preserve
+these boundaries. Context fitting retains required artifacts and labels excerpts.
+
+| Gate | Required evidence |
 |---|---|
-| Python cannot import `tomllib` or newer typing features | Use Python 3.12+; check the executable selected by your shell. |
-| `doctor` exits with code 2 | Read its `checks` object. This is expected until the baseline, image and evaluator are configured. |
-| Docker engine or named pipe unavailable | Start Docker Desktop with Linux containers, or use a supported Linux Docker host. Confirm `docker info` succeeds. |
-| `taskforge` or `harbor` command not found | Use the prepared environment with `uv run --no-sync`; install Harbor exactly 0.25.0 there. |
-| Git cannot resolve the configured SHA | Fetch the commit into the separate Click checkout and confirm it with `git -C ../click rev-parse <full-sha>`. |
-| Mock generation reports a shortfall | Expected: mock artifacts cannot be accepted. Configure a live endpoint and model for real candidates. |
-| A task has only `staged-task/` | Read `validation.json`; staging is preparation for Harbor, not proof of acceptance. |
-| Resume rejects the configuration | Use the original configuration, or use `validate` for an explicit new revalidation run. |
+| G01 | Typed artifacts, valid test structure and allowed patch paths |
+| G02 | Repository-informed novelty review and live provider identity |
+| G03 | Full original baseline regression passes |
+| G04 | Feature assertions fail before, covering every criterion |
+| G05 | Exact-baseline patch applies and parses as Python |
+| G06 | Independent feature tests pass after |
+| G07 | Full original regression still passes |
+| G08 | All 3–5 selected valid behavioral mutants are detected |
+| G09 | Criteria-to-asserting-tests traceability |
+| G10 | Static restrictions and solution-leakage review |
+| G11 | Repeated clean executions agree |
+| G12 | Completed Oracle=1.0 / NOP=0.0 Harbor trials without exceptions |
 
-Security boundaries and limitations are detailed in [THREAT_MODEL.md](docs/THREAT_MODEL.md). Docker isolation is not sufficient for deliberately hostile workloads; use a disposable VM and independent trusted verification. Generated code shares a Python interpreter with pytest and may attempt to manipulate it. Harbor environment hardening needs an executed audit before real tasks are submission-ready.
+Empty/skipped suites, syntax/import errors, collection failures and timeouts do
+not establish feature absence or a valid mutation kill. Equivalent mutants are
+excluded from valid kills. A small mutation set does not prove exhaustive
+correctness. An alternative-correct-implementation check remains unimplemented.
+Only all-pass live candidates are published atomically; rejected candidates keep
+their available evidence. Missing evidence never grants acceptance.
 
-There are currently **zero accepted generated Click tasks**. Actual Oracle/NOP rewards are available for the separate manual smoke fixture only. Remaining blockers are a confirmed Click baseline, live provider access, full Click task validation, local Docker/Harbor availability and final quality/security verification. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the exact continuation checklist.
+## API, provenance and reproducibility
 
-## Team and attribution
+See [API_CONTRACT.md](contracts/API_CONTRACT.md),
+[openapi.json](contracts/openapi.json) and [events.schema.json](contracts/events.schema.json).
+Legacy `/api/state` and `/api/local-ai*` remain supported. `/api/v1/runs` provides
+typed run creation/listing/status/cancellation, events, tasks, gate/mutation/Harbor
+results, rejections, evidence and allowlisted artifacts. Studio's `/api/runs`,
+`/api/logs`, `/api/repository` and candidate-artifact routes have additive adapters.
+HTTP inputs cannot select arbitrary filesystem paths, commands or validation images.
 
-- Team: **GB Solutions**
-- Team leader: **G Bharath**
-- Project: **TaskForge AI**
-- Track: **Track 1 — Automated Feature-Development Task Generation for AI Coding Systems**
+Runs have stable IDs, ISO UTC timestamps and durations in seconds. SSE journals
+support Last-Event-ID/after replay; Studio receives default EventSource messages.
+One generation lease protects each evidence directory. Cancellation is cooperative
+between bounded operations; interrupted runs become blocked after restart.
+POSTs require same-origin requests and a local CSRF token. The service is for
+trusted loopback use. No wildcard CORS or private test/patch HTTP access is enabled.
 
-TaskForge code is MIT licensed. Click is maintained by Pallets and uses the BSD-3-Clause license. Harbor is Apache-2.0. Upstream repository snapshots retain their license files; TaskForge does not relicense them.
+`evidence/runs/<run-id>/` retains config/baseline identity, provider/model digest and
+usage where available, private bundles, gate commands, exit codes, durations,
+mutants, Harbor results and rejections. Staging is private. `accepted-task/` is
+created only after all gates and package identity checks pass.
+
+```powershell
+taskforge validate path/to/bundle.json --config configs/live.local.toml --json
+taskforge resume path/to/run.json --config configs/live.local.toml --json
+taskforge report --config configs/live.local.toml --output evidence/dashboard.html --json
+```
+
+Revalidation uses saved artifacts without another inference call. Artifact hashes
+support artifact reproducibility; exact stochastic regeneration is not promised.
+Evidence is local trusted data, not signed attestation. Never publish private bundles.
+
+## Verification, security and accessibility
+
+```powershell
+python scripts/verify.py
+ruff check src tests
+ruff format --check src tests
+mypy src/taskforge
+pytest --cov=taskforge --cov-report=term-missing
+bandit -r src/taskforge
+pip-audit -r requirements-api.txt -r requirements-harbor.txt
+python scripts/check_secrets.py
+python -m build
+cd frontend
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run test:e2e
+```
+
+Actual results are in [verification.json](docs/verification.json),
+[runtime-verification.json](docs/runtime-verification.json) and
+[integrated-browser-results.json](docs/integrated-browser-results.json).
+The historical [Harbor fixture](docs/harbor-smoke-results.json) is manually authored
+and does not demonstrate generated Click tasks. See the final report for current
+checks and unverified targets rather than interpreting CI definitions as success.
+
+Generated Python executes only in restricted Docker workloads. The Harbor verifier
+uses a trusted reward-writing parent and unprivileged pytest children. Its new
+hardening still needs Linux runtime auditing. Generated Python can manipulate its
+own interpreter/reporting; hostile-code containment is not proven. See
+[THREAT_MODEL.md](docs/THREAT_MODEL.md).
+
+Gemini's handoff records keyboard support, reduced motion, responsive layouts and
+zero axe violations on tested dark/light Overview states. Comprehensive WCAG
+conformance and NVDA/JAWS testing are not claimed.
+
+## Troubleshooting and attribution
+
+- Missing Docker pipe / WSL access denied: run prerequisites and run-live.ps1 from
+  normal PowerShell. Services outside a restricted session may remain inaccessible
+  inside it, even after the operator starts them.
+- Missing model or DNS failure: install the coding model using host network access;
+  verify `/api/tags`. Do not expose Ollama to untrusted networks or containers.
+- Missing Click baseline: clone/fetch the configured commit; a SHA string alone is
+  not a locally verified checkout.
+- `py -3.13` unavailable in browser tests: set TASKFORGE_TEST_PYTHON and preload
+  scripts/ci/python-launcher.cjs through NODE_OPTIONS. The shim selects the real
+  Python executable without changing tests or server responses.
+- Cached browser not found: set PLAYWRIGHT_BROWSERS_PATH to the actual cache or
+  run `npx playwright install chromium` with network access.
+
+Project license: [MIT](LICENSE). Upstream Click: Pallets, BSD-3-Clause. Harbor:
+Apache-2.0. Preserve upstream notices in exported snapshots. No deadline, approved
+baseline or additional organizer submission rule has been invented.

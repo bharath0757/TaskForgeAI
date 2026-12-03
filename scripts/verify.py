@@ -32,6 +32,12 @@ def main() -> int:
         "skipped": len(result.skipped),
         "duration_seconds": round(time.monotonic() - started, 3),
         "successful": result.wasSuccessful(),
+        "api_dependency_versions": {
+            name: getattr(sys.modules.get(name), "__version__", getattr(sys.modules.get(name), "VERSION", None))
+            for name in ("fastapi", "pydantic", "httpx")
+        },
+        "api_dependency_environment": "local compatibility modules; pinned API requirements unverified"
+        if any("offline-deps" in path for path in sys.path) else "installed environment or unavailable",
         "actual_click_tasks_accepted": 0,
         "actual_harbor_trials_executed": 0,
     }
