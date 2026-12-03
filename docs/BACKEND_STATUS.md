@@ -19,7 +19,11 @@ Next checkpoint: operator-confirmed direct Gemma CLI response `OK`; this verifie
 basic inference only. Structured smoke no longer hard-requires Ollama 0.35.0
 outside pinned CI. Explicit thinking control is validated and defaults to false
 in the Click config and smoke. Four focused transport/configuration tests pass;
-live structured JSON generation remains unverified pending the normal-host check.
+the normal-host structured check has since passed on Ollama 0.40.19 in 53.19
+seconds, with 285 prompt tokens and 102 completion tokens. The actual digest,
+usage and source hash are recorded in ollama-structured-verification.json. This
+fixture verifies the adapter only; accepted generated tasks remain zero and full
+Click regression plus G01–G12 validation remain outstanding.
 
 - Completed and verified: repository audit; exact upstream ancestor recovery;
   byte-preserving shared baseline; original workspace preserved.

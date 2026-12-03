@@ -1,0 +1,22 @@
+{
+  "scope": "local-model adapter smoke only; not generated Click task evidence",
+  "fixture_only": true,
+  "successful": true,
+  "started_at": "2026-12-03T15:03:13.807658+00:00",
+  "finished_at": "2026-12-03T15:04:07.001800+00:00",
+  "model": "gemma4:12b",
+  "model_digest": "4eb23ef187e2c5462566d6a1d3bbbc2f1346d0b4327cbb66d58fffbcc9b2b05c",
+  "ollama_version": "0.40.19",
+  "duration_seconds": 53.19406949999939,
+  "prompt_tokens": 285,
+  "completion_tokens": 102,
+  "tokens_per_second": 4.6528461322942825,
+  "context_window": 4096,
+  "thinking": false,
+  "review_approved": false,
+  "source": ".taskforge/ollama-smoke/results.json",
+  "source_sha256": "d9fe766daff8352779e23aa45c633e2f66fa09bb698ded6a51a1998d66563438",
+  "generation_model": "gemma4:12b",
+  "generation_thinking": false,
+  "accepted_generated_tasks": 0
+}

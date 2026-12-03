@@ -76,6 +76,11 @@ Results are saved to `.taskforge/ollama-smoke/results.json`. This is adapter
 verification and never counts as an accepted generated task. The Click generation
 configuration also disables thinking; validation gates are unchanged.
 
+The recorded Gemma adapter check passed on Ollama 0.40.19 in 53.19 seconds,
+using 285 prompt tokens and 102 completion tokens. Actual digest, usage and
+source hash are in `docs/ollama-structured-verification.json`. Full generated-task
+acceptance still requires every G01–G12 gate; accepted generated tasks remain zero.
+
 Start Docker Desktop with Linux containers. Harbor must be exactly 0.25.0.
 The configurable provisional Click baseline is
 `b2e30a175449cfda909ee4fbf4a29a6a071cad53`, independently verified upstream as

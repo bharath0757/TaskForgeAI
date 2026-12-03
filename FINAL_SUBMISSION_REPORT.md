@@ -115,9 +115,13 @@ The operator subsequently confirmed `OK` from the direct Gemma CLI test. This
 confirms basic inference, not structured JSON or full task generation. The adapter
 smoke now accepts the installed Ollama version by default while retaining an
 optional expected-version check for pinned CI. It and the Click configuration
-disable thinking. Four focused transport/configuration tests pass; the new live
-structured smoke must run in normal PowerShell while this session's execution
-approval restriction remains unresolved.
+disable thinking. Four focused transport/configuration tests pass. The operator
+then completed the real structured adapter smoke successfully on Ollama 0.40.19:
+53.19 seconds, 285 prompt tokens, 102 completion tokens, 4.65 output tokens per
+second. Digest and source hash are recorded in
+`docs/ollama-structured-verification.json`. This confirms a small structured
+request, not full-context task generation. Accepted generated tasks remain zero.
+This session's restriction on long-running verification remains unresolved.
 
 ## Exact continuation
 

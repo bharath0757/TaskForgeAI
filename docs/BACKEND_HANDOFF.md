@@ -73,7 +73,10 @@ approval review of an unexpected external telemetry connection. See
 live-runtime-progress.json and FINAL_SUBMISSION_REPORT.md for the exact scope.
 
 Gemma compatibility update: the operator confirmed `OK` from the direct CLI test.
-Structured generation remains unverified. Run `.venv/Scripts/python.exe
+The structured adapter smoke also passed on Ollama 0.40.19 in 53.19 seconds,
+recording 285 prompt tokens, 102 completion tokens and the actual model digest.
+See ollama-structured-verification.json. Full task generation remains unverified.
+To repeat the adapter check, run `.venv/Scripts/python.exe
 scripts/ollama_smoke.py` in normal PowerShell. It uses the actual adapter with
 context 4096 and thinking disabled, and records actual version/digest/usage.
 `--expected-version` optionally enforces the CI pin; normal operator checks no
