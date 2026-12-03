@@ -60,3 +60,14 @@ also accepts `-Model` for an explicit override. Studio already includes the
 configured model in both selectors. Gemini should update its static Qwen default
 recommendation/help text and offline fallback when next editing frontend copy;
 those strings do not override the model supplied by the backend.
+
+Runtime update: the operator installed the pinned optional API/development tools
+and Harbor 0.25.0, cloned Click, built the trusted image and completed manual
+Oracle 1.0 / NOP 0.0 trials without exceptions. These fixture trials do not count as
+generated tasks. Live Gemma discovery then hit a native runner crash and timeout;
+the run ended cancelled with zero accepted tasks. Future cancellation now clears
+active inference statistics, verified by three focused telemetry tests. The helper
+prints explicit Harbor/generation stage messages before long-running commands.
+Fresh full-suite/coverage and build/security checks remain blocked by automatic
+approval review of an unexpected external telemetry connection. See
+live-runtime-progress.json and FINAL_SUBMISSION_REPORT.md for the exact scope.

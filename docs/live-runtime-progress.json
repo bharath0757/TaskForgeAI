@@ -1,0 +1,64 @@
+{
+  "observed_at": "2026-12-03T14:49:44.084580+00:00",
+  "scope": "Observed normal-Windows operator execution; manual fixture is not a generated task",
+  "harbor_version": "0.25.0",
+  "manual_fixture": {
+    "task": "tasks/manual-smoke",
+    "source": "jobs/manual-smoke-live/harbor_results.json",
+    "trials": {
+      "oracle": {
+        "reward": 1.0,
+        "finished_at": "2026-12-03T14:36:41.883292Z",
+        "exception_info": null,
+        "task_checksum": "936e18a12c7b7a57fd035992d2979235f1ab0c1a469cffdda7bf687d65fcc630"
+      },
+      "nop": {
+        "reward": 0.0,
+        "finished_at": "2026-12-03T14:38:25.544013Z",
+        "exception_info": null,
+        "task_checksum": "936e18a12c7b7a57fd035992d2979235f1ab0c1a469cffdda7bf687d65fcc630"
+      }
+    }
+  },
+  "generation": {
+    "run_id": "20261203T143842-c9076a84",
+    "baseline": "b2e30a175449cfda909ee4fbf4a29a6a071cad53",
+    "baseline_status": "provisional",
+    "model": "gemma4:12b",
+    "image": "sha256:9a93b472bcb5229303f275ef90eebcc735c7fd9e703995eff535869c5e03d1e1",
+    "status_at_observation": "cancelled",
+    "accepted_at_observation": 0,
+    "inference_at_observation": {
+      "session_id": "5c4bf88ea22b4234ad5b95ab765859a9",
+      "scope": "current_provider_session",
+      "backend": "ollama",
+      "model": "gemma4:12b",
+      "state": "running",
+      "requests": 3,
+      "failures": 2,
+      "active_requests": 1,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "tokens_per_second": null,
+      "last_duration_seconds": 300.02868149999995,
+      "current_stage": "discovery",
+      "last_error_code": null,
+      "generated_characters": 0,
+      "updated_at": "2026-12-03T14:48:50.280231+00:00"
+    }
+  },
+  "observed_runner_failure": {
+    "source": ".taskforge/live/ollama.stderr.log",
+    "time": "2026-12-03T20:09:46.407+05:30",
+    "code": "0xc0000409",
+    "message": "llama-server terminated",
+    "cause": "unconfirmed"
+  },
+  "quality": {
+    "ruff": "passed with pinned 0.14.8",
+    "formatting": "passed with pinned 0.14.8",
+    "new_pinned_backend_suite": "blocked by automatic approval review: unapproved external telemetry connection",
+    "bandit_and_build": "blocked by automatic approval review: unapproved external telemetry connection",
+    "isolated_mypy": "diagnostic failed; normal virtualenv rerun required; no success claimed"
+  }
+}

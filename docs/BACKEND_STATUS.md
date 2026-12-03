@@ -3,6 +3,18 @@
 GB Solutions / TaskForge AI. Branch: `feat/codex-engine`.
 Shared baseline: `4ec36ca670081fc5d0557ead0a8b5a22b02614f1`.
 
+Latest runtime checkpoint on integration/submission: prerequisites installed;
+Click SHA resolves; normal-Windows Docker and Harbor manual fixture execution
+verified (Oracle 1.0, NOP 0.0, no trial exceptions). Live Gemma discovery failed
+with a native runner crash and timeout; run 20261203T143842-c9076a84 ended cancelled
+with zero accepted tasks. See live-runtime-progress.json. The stale inference
+state on cancellation is fixed for future runs; three focused telemetry tests and
+pinned Ruff 0.14.8 lint/format pass. The last completed full suite remains the
+earlier 166-test compatibility run. New pinned full-suite/coverage and build/security
+runs were blocked by automatic approval review for an unexpected external telemetry
+connection, including a guarded verification attempt. They are not reported passed.
+Earlier dependency-availability and blocked-runtime entries below are historical.
+
 - Completed and verified: repository audit; exact upstream ancestor recovery;
   byte-preserving shared baseline; original workspace preserved.
 - Completed and verified: API 1.0.0 contract published as an additive specification.

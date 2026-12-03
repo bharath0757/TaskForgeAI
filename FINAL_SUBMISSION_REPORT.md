@@ -60,8 +60,12 @@ and cleanup only; it does not modify tests, responses or assertions.
 
 ## Unavailable checks and release risks
 
-- mypy, Bandit, pip-audit and Python build modules are unavailable in Python 3.13.
-  Installation attempts failed. Their results are blocked, not passed.
+- The operator installed pinned API/development tools and Harbor into `.venv`.
+  A new full test/coverage run and static-check/build run were stopped by automatic
+  approval review after an unapproved external telemetry connection was detected.
+  An isolated mypy diagnostic reported errors and environment import mismatches;
+  a normal virtualenv rerun remains required. No new check success is claimed.
+  Bandit, pip-audit and package-build results remain unverified.
 - Offline locked package installation failed because setuptools 80.9.0 is absent
   from the cache. Complete optional-tool transitive locks and a fresh package
   build remain outstanding. The 85% coverage target has not been measured.
@@ -81,11 +85,11 @@ and cleanup only; it does not modify tests, responses or assertions.
 |---|---|
 | Upstream Click SHA | Verified upstream as Click 8.4.2; configurable and provisional |
 | Organizer baseline approval | Unconfirmed |
-| Pinned local Click checkout | Missing in the configured sibling directory |
+| Pinned local Click checkout | Present at D:/workspace/click; exact SHA resolves locally |
 | Docker Linux engine | Operator's later normal-terminal run succeeded and returned version 29.6.1; restricted-session access remains denied |
 | WSL2 in this restricted session | `Wsl/E_ACCESSDENIED` |
-| Ollama coding model | Operator reports installation; the latest normal-terminal helper run stopped because the Ollama API was not listening |
-| Harbor 0.25.0 | Not installed in the checked Python environment |
+| Ollama coding model | gemma4:12b is installed and API-reachable; native runner crashed with 0xc0000409, followed by an inference timeout |
+| Harbor 0.25.0 | Installed; real manual fixture Oracle 1.0 and NOP 0.0 completed with no trial exceptions |
 | Actual generated accepted tasks | 0 |
 | Generated-task Oracle / NOP rewards | Unavailable |
 | Generated-task all-gate / mutation evidence | Unavailable |
@@ -95,6 +99,17 @@ unavailable. The integrated browser also launched a real run, received genuine
 events and rendered its blocked status. Neither attempt generated an accepted
 task. The manual Harbor fixture's historical Oracle 1.0 / NOP 0.0 results belong
 only to that fixture and are not included in generated-task counts.
+
+Latest normal-Windows run `20261203T143842-c9076a84` completed as cancelled
+after 607.85 seconds, with zero accepted tasks and three provider calls. The
+first call returned HTTP 500, the second timed out, and the third was interrupted.
+The native Ollama runner logged exit code `0xc0000409`; its cause is unconfirmed.
+The fresh manual fixture results and runtime observations are summarized in
+`docs/live-runtime-progress.json`. A cancellation defect left inference statistics
+active after interruption; it is now fixed for future runs. Three focused telemetry
+tests pass, covering both cooperative cancellation and KeyboardInterrupt, with no
+retry or stale active request. Ruff 0.14.8 lint/format passes on the updated code.
+The earlier 166-test full-suite result remains the last completed full run.
 
 ## Exact continuation
 
