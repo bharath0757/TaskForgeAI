@@ -1,0 +1,183 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@layer base {
+  :root,
+  html.dark {
+    color-scheme: dark;
+    --tf-canvas: #09090b;
+    --tf-sidebar: #101014;
+    --tf-surface: #18181e;
+    --tf-surface-elevated: #202028;
+    --tf-surface-subtle: #131318;
+    --tf-border: #292932;
+    --tf-border-strong: #3a3a46;
+    --tf-accent: #818cf8;
+    --tf-accent-fg: #09090b;
+    --tf-accent-hover: #9ba4fa;
+    --tf-accent-muted: rgba(129, 140, 248, 0.14);
+    --tf-secondary: #38bdf8;
+    --tf-secondary-muted: rgba(56, 189, 248, 0.14);
+    --tf-text: #f4f4f5;
+    --tf-muted: #a1a1aa;
+    --tf-success: #34d399;
+    --tf-success-bg: rgba(52, 211, 153, 0.12);
+    --tf-success-border: rgba(52, 211, 153, 0.32);
+    --tf-warning: #fbbf24;
+    --tf-warning-bg: rgba(251, 191, 36, 0.12);
+    --tf-warning-border: rgba(251, 191, 36, 0.34);
+    --tf-error: #f87171;
+    --tf-error-bg: rgba(248, 113, 113, 0.12);
+    --tf-error-border: rgba(248, 113, 113, 0.34);
+    --tf-running: #60a5fa;
+    --tf-running-bg: rgba(96, 165, 250, 0.14);
+    --tf-running-border: rgba(96, 165, 250, 0.34);
+    --tf-focus: #818cf8;
+  }
+
+  html.light {
+    color-scheme: light;
+    --tf-canvas: #fafafa;
+    --tf-sidebar: #f4f4f6;
+    --tf-surface: #ffffff;
+    --tf-surface-elevated: #f8fafc;
+    --tf-surface-subtle: #f4f4f5;
+    --tf-border: #e4e4e7;
+    --tf-border-strong: #d4d4d8;
+    --tf-accent: #4f46e5;
+    --tf-accent-fg: #ffffff;
+    --tf-accent-hover: #4338ca;
+    --tf-accent-muted: rgba(79, 70, 229, 0.1);
+    --tf-secondary: #0369a1;
+    --tf-secondary-muted: rgba(3, 105, 161, 0.1);
+    --tf-text: #18181b;
+    --tf-muted: #52525b;
+    --tf-success: #065f46;
+    --tf-success-bg: rgba(5, 150, 105, 0.1);
+    --tf-success-border: rgba(5, 150, 105, 0.3);
+    --tf-warning: #92400e;
+    --tf-warning-bg: rgba(217, 119, 6, 0.1);
+    --tf-warning-border: rgba(217, 119, 6, 0.32);
+    --tf-error: #b91c1c;
+    --tf-error-bg: rgba(220, 38, 38, 0.1);
+    --tf-error-border: rgba(220, 38, 38, 0.3);
+    --tf-running: #1d4ed8;
+    --tf-running-bg: rgba(37, 99, 235, 0.1);
+    --tf-running-border: rgba(37, 99, 235, 0.3);
+    --tf-focus: #4f46e5;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-color: var(--tf-border);
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--tf-canvas);
+    color: var(--tf-text);
+    font-family: "Geist", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--tf-focus);
+    outline-offset: 2px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+/* Accessible skip link */
+.skip-link {
+  position: fixed;
+  left: 16px;
+  top: -120px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background-color: var(--tf-accent);
+  color: #09090b;
+  font-weight: 600;
+  font-size: 13px;
+  transition: top 160ms ease;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+/* Native dialog styling compliant with strict CSP (no inline styles needed) */
+dialog.tf-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--tf-border-strong);
+  border-radius: 12px;
+  background-color: var(--tf-surface);
+  color: var(--tf-text);
+  max-width: min(920px, calc(100vw - 24px));
+  max-height: 88vh;
+  width: 100%;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+dialog.tf-dialog::backdrop {
+  background-color: rgba(9, 9, 11, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+/* React Flow theme integration */
+.react-flow {
+  background-color: var(--tf-canvas);
+}
+.react-flow__controls {
+  border: 1px solid var(--tf-border);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: none;
+}
+.react-flow__controls-button {
+  background-color: var(--tf-surface);
+  color: var(--tf-text);
+  border-bottom: 1px solid var(--tf-border);
+}
+.react-flow__controls-button:hover {
+  background-color: var(--tf-surface-elevated);
+}
+.react-flow__controls-button svg {
+  fill: currentColor;
+}
+.react-flow__minimap {
+  background-color: var(--tf-sidebar);
+  border: 1px solid var(--tf-border);
+  border-radius: 8px;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

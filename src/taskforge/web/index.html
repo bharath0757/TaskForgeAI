@@ -1,56 +1,22 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="description" content="TaskForge AI by GB Solutions. Inspect generation runs, quality gates, and reproducible benchmark evidence.">
-  <title>TaskForge AI · Overview</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%235c8dff'/%3E%3Cpath d='M10 11h21v5H18v5h10v5H18v7h-6V16h-2z' fill='white'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/app.css">
-  <script src="/app.js" defer></script>
-</head>
-<body>
-  <a class="skip-link" href="#main-content">Skip to workspace</a>
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
-      <a class="wordmark" href="#overview" aria-label="TaskForge AI home">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 7h19v5H14v5h10v5H14v8H8z"/><path d="M3 2h19v3H6v18H3z" opacity=".45"/></svg></span>
-        <span>TaskForge<span class="brand-ai">AI</span></span>
-      </a>
-      <div class="workspace-switch"><span class="team-avatar">GB</span><span><strong>GB Solutions</strong><small>Engineering workspace</small></span><span class="workspace-chevron" aria-hidden="true">⌄</span></div>
-      <p class="nav-label">WORKSPACE</p>
-      <nav class="navigation" aria-label="Main navigation">
-        <a href="#overview" data-view="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
-        <a href="#runs" data-view="runs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7z"/><path d="M4 5v14"/></svg>Generation runs<span class="nav-count" id="nav-run-count">0</span></a>
-        <a href="#candidates" data-view="candidates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>Candidates<span class="nav-count" id="nav-candidate-count">0</span></a>
-        <a href="#gates" data-view="gates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>Quality gates</a>
-        <a href="#mutations" data-view="mutations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c0 10 10 8 10 18M17 3c0 10-10 8-10 18M8 6h8M8 18h8M9 10h6M9 14h6"/></svg>Mutation testing</a>
-        <a href="#harbor" data-view="harbor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14M5 13H2a10 10 0 0 0 20 0h-3M8 11h8"/><circle cx="12" cy="4" r="3"/></svg>Harbor evaluations</a>
-        <a href="#provenance" data-view="provenance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></svg>Provenance</a>
-        <a href="#local-ai" data-view="local-ai"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><path d="m10 12 2-2 2 2-2 2z"/></svg>Local AI<span class="nav-local">LOCAL</span></a>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="track-card"><span class="tiny-label">INNODATA AI HACKATHON</span><strong>Built for benchmark trust.</strong><p>Track 1 · Coding Task Factory</p><span class="track-line"></span></div>
-        <a class="source-link" href="https://github.com/bharath0757/TaskForgeAI" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></svg>Project repository<span aria-hidden="true">↗</span></a>
-        <div class="profile"><span class="profile-avatar">GB</span><span><strong>G Bharath</strong><small>Team leader</small></span><span class="profile-dot" aria-hidden="true"></span></div>
-      </div>
-    </aside>
-    <div class="workspace-main">
-      <header class="topbar">
-        <div class="breadcrumb"><button class="icon-button mobile-menu" id="menu-button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="breadcrumb-project">Workspace</span><span class="breadcrumb-slash">/</span><strong id="breadcrumb-view">Overview</strong></div>
-        <div class="topbar-actions"><span class="local-badge"><span class="small-dot"></span>Local workspace</span><button class="icon-button" id="refresh-button" aria-label="Refresh evidence"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1"/></svg></button><button class="button primary compact" id="workflow-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 6 6 6-6 6M14 18h5"/></svg>Run workflow</button></div>
-      </header>
-      <main id="main-content" tabindex="-1">
-        <div class="page-heading"><div><p class="eyebrow" id="page-eyebrow">YOUR BENCHMARK CONTROL ROOM</p><h1 id="page-title">Workspace overview</h1><p class="page-description" id="page-description">From repository context to tasks you can trust. Every result, backed by evidence.</p></div><div class="sync-control"><span id="sync-status" role="status" aria-live="polite">Connecting to evidence…</span><button id="poll-button" class="text-button" aria-pressed="false">Pause updates</button></div></div>
-        <div id="connection-banner" class="notice error" hidden role="alert"></div>
-        <div id="warnings" aria-live="polite"></div>
-        <div id="workspace-content" aria-busy="true"><div class="loading-state"><span class="spinner" aria-hidden="true"></span><h2>Loading your workspace</h2><p>Reading local runs and validation evidence.</p></div></div>
-      </main>
-      <footer class="workspace-footer"><span><span class="footer-symbol" aria-hidden="true">✦</span> Generate. Verify. Package. Repeat.</span><span>TaskForge AI <span class="footer-divider">/</span> GB Solutions</span></footer>
-    </div>
-  </div>
-  <dialog id="workflow-dialog" class="workflow-dialog" aria-labelledby="workflow-title"><div class="dialog-heading"><div><p class="eyebrow">TERMINAL WORKFLOW</p><h2 id="workflow-title">Start with real evidence.</h2></div><button class="icon-button dialog-close" aria-label="Close workflow guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="dialog-description">Run these commands from the project folder. This dashboard follows your evidence automatically; it does not execute commands or store API keys.</p><ol class="command-steps"><li><div><span>01</span><h3>Check your environment</h3></div><div class="command"><code>uv run --no-sync taskforge doctor --json</code><button class="copy-button" data-copy="uv run --no-sync taskforge doctor --json" aria-label="Copy environment check command">Copy</button></div></li><li><div><span>02</span><h3>Inspect the pinned repository</h3></div><div class="command"><code>uv run --no-sync taskforge analyze --config configs/click.toml --json</code><button class="copy-button" data-copy="uv run --no-sync taskforge analyze --config configs/click.toml --json" aria-label="Copy repository analysis command">Copy</button></div></li><li><div><span>03</span><h3>Generate and validate tasks</h3></div><div class="command"><code>uv run --no-sync taskforge generate --config configs/click.toml --count 3 --json</code><button class="copy-button" data-copy="uv run --no-sync taskforge generate --config configs/click.toml --count 3 --json" aria-label="Copy generation command">Copy</button></div></li></ol><div class="notice info"><strong>Before live generation</strong><p>Configure the verified baseline SHA, immutable Docker image, provider endpoint and model. Mock artifacts are always labeled and cannot qualify as accepted tasks.</p></div><p class="copy-status" id="copy-status" role="status" aria-live="polite"></p></dialog>
-  <dialog id="candidate-dialog" class="candidate-dialog" aria-labelledby="candidate-title"><div class="dialog-heading"><div><p class="eyebrow">CANDIDATE EVIDENCE</p><h2 id="candidate-title">Candidate details</h2></div><button class="icon-button dialog-close" aria-label="Close candidate details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="candidate-detail"></div></dialog>
-</body>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta
+      name="description"
+      content="TaskForge Studio by GB Solutions — Precision Engineering Interface for Track 1 AI Feature-Development Task Generation and Harbor 0.25.0 Validation."
+    />
+    <title>TaskForge Studio · Overview</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23818CF8'/%3E%3Cpath d='M10 11h21v5H18v5h10v5H18v7h-6V16h-2z' fill='%2309090B'/%3E%3C/svg%3E"
+    />
+    <script type="module" crossorigin src="/app.js"></script>
+    <link rel="stylesheet" crossorigin href="/app.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
 </html>
