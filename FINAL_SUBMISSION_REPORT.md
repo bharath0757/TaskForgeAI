@@ -33,7 +33,7 @@ local and has not been pushed to GitHub.
 
 | Check | Actual result |
 |---|---|
-| Backend tests, Python 3.13.7 | 161 passed, 0 failures/errors/skips |
+| Backend tests, Python 3.13.7 | 166 passed, 0 failures/errors/skips |
 | Ruff 0.16.1 lint / formatting | Passed |
 | Contract export consistency / API tests | Passed |
 | Run creation, cancellation, restart recovery, replay, artifact denial | Passed in backend tests |
@@ -82,9 +82,9 @@ and cleanup only; it does not modify tests, responses or assertions.
 | Upstream Click SHA | Verified upstream as Click 8.4.2; configurable and provisional |
 | Organizer baseline approval | Unconfirmed |
 | Pinned local Click checkout | Missing in the configured sibling directory |
-| Docker Linux engine | Named pipe unavailable in this session and the operator's attempted normal-terminal run |
+| Docker Linux engine | Operator's later normal-terminal run succeeded and returned version 29.6.1; restricted-session access remains denied |
 | WSL2 in this restricted session | `Wsl/E_ACCESSDENIED` |
-| Ollama coding model | Operator reports installation; daemon/model cannot currently be verified through the session endpoint |
+| Ollama coding model | Operator reports installation; the latest normal-terminal helper run stopped because the Ollama API was not listening |
 | Harbor 0.25.0 | Not installed in the checked Python environment |
 | Actual generated accepted tasks | 0 |
 | Generated-task Oracle / NOP rewards | Unavailable |
@@ -120,3 +120,15 @@ only to that fixture and are not included in generated-task counts.
 
 This checkpoint is reviewable engineering progress with explicit shortfalls.
 It must not be presented as a completed generated-task benchmark submission.
+
+## Ollama startup continuation
+
+The operator's latest run verified Docker 29.6.1, then failed GET
+`http://127.0.0.1:11434/api/tags`. The helper now starts an installed Ollama daemon
+hidden, bound to loopback, with cloud disabled and inference concurrency one.
+It reuses an existing service, restores the calling shell's environment, leaves
+the user's model directory intact and reports startup log locations on failure.
+The helper also normalizes CRLF configuration before inserting the image/budget
+and invokes TaskForge through `uv run --no-sync` so installed Harbor is on PATH.
+Five Windows helper scenario tests passed with command doubles; these are not
+live model or Docker validation evidence. No task was accepted by these tests.

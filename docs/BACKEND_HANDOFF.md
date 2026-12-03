@@ -37,7 +37,7 @@ FastAPI startup: `taskforge serve --transport fastapi --port 8765` (or use
 remains the default. requirements-api.txt is included in source packages via
 MANIFEST.in; API libraries are separately installed optional transport dependencies.
 
-Test evidence: 160 local tests passed; Ruff lint/format passed. FastAPI tests
+Test evidence: 166 local tests passed; Ruff lint/format passed. FastAPI tests
 used local compatibility versions, not the pinned versions. See verification.json,
 BACKEND_STATUS.md and runtime-verification.json for scope and blockers. The final
 backend and integration SHAs will be listed in FINAL_SUBMISSION_REPORT.md.

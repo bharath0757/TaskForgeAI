@@ -1,13 +1,13 @@
 {
-  "timestamp_utc": "2026-12-03T13:47:50.533497+00:00",
+  "timestamp_utc": "2026-12-03T14:07:38.014733+00:00",
   "python": "3.13.7",
   "command": "python scripts/verify.py",
   "scope": "Offline core, local Git and loopback HTTP tests; simulated Docker/Harbor outcomes only",
-  "tests_run": 161,
+  "tests_run": 166,
   "failures": 0,
   "errors": 0,
   "skipped": 0,
-  "duration_seconds": 44.195,
+  "duration_seconds": 49.002,
   "successful": true,
   "api_dependency_versions": {
     "fastapi": "0.111.0",

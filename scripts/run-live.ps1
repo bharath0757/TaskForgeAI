@@ -15,7 +15,8 @@ if (-not (Test-Path -LiteralPath $PythonExecutable)) { throw 'Pass -PythonExecut
 if ($LASTEXITCODE -ne 0) { throw 'Unsupported Python.' }
 docker info --format '{{.ServerVersion}}'
 if ($LASTEXITCODE -ne 0) { throw 'Start Docker Desktop with Linux containers in this Windows session.' }
-$taskforgeModels = Invoke-RestMethod 'http://127.0.0.1:11434/api/tags' -TimeoutSec 15
+. (Join-Path $PSScriptRoot 'ollama-runtime.ps1')
+$taskforgeModels = Get-TaskForgeOllamaModels -ProjectRoot $taskforgeRoot
 if (-not ($taskforgeModels.models | Where-Object name -eq 'qwen2.5-coder:7b')) {
     throw 'Run ollama pull qwen2.5-coder:7b first. API keys are not required.'
 }
@@ -43,17 +44,18 @@ $taskforgeImage = (docker image inspect taskforge-validation:dev --format '{{.Id
 if ($LASTEXITCODE -ne 0 -or $taskforgeImage -notmatch '^sha256:[0-9a-f]{64}$') { throw 'Immutable image identity is unavailable.' }
 $taskforgeConfig = Join-Path $taskforgeRoot 'configs\live.local.toml'
 $taskforgeSource = Get-Content -LiteralPath 'configs\click.toml' -Raw
-$taskforgeSource = $taskforgeSource -replace '(?m)^image = ""$', ('image = "' + $taskforgeImage + '"')
+$taskforgeSource = $taskforgeSource -replace "`r`n", "`n"
+$taskforgeSource = $taskforgeSource -replace '(?m)^image = .*$', ('image = "' + $taskforgeImage + '"')
 $taskforgeSource = $taskforgeSource -replace '(?m)^repository_path = .*$', ('repository_path = "' + ($taskforgeClick -replace '\\', '/') + '"')
 $taskforgeSource = $taskforgeSource -replace '(?m)^candidate_multiplier = 3$', ("candidate_multiplier = 3`ncandidate_budget = $CandidateBudget")
 [IO.File]::WriteAllText($taskforgeConfig, $taskforgeSource, [Text.UTF8Encoding]::new($false))
-& $taskforgePython -m taskforge doctor --config $taskforgeConfig --json
+uv run --no-sync --python $taskforgePython taskforge doctor --config $taskforgeConfig --json
 if ($LASTEXITCODE -ne 0) { throw 'Prerequisite checks did not pass; no generation was accepted.' }
-& $taskforgePython -m taskforge benchmark tasks/manual-smoke --output jobs/manual-smoke-live --json
+uv run --no-sync --python $taskforgePython taskforge benchmark tasks/manual-smoke --output jobs/manual-smoke-live --json
 if ($LASTEXITCODE -ne 0) { throw 'Manual Harbor smoke failed; it is not a generated task.' }
-& $taskforgePython -m taskforge generate --config $taskforgeConfig --count $Count --json
+uv run --no-sync --python $taskforgePython taskforge generate --config $taskforgeConfig --count $Count --json
 $taskforgeExit = $LASTEXITCODE
-& $taskforgePython -m taskforge report --config $taskforgeConfig --output evidence/dashboard.html --json
+uv run --no-sync --python $taskforgePython taskforge report --config $taskforgeConfig --output evidence/dashboard.html --json
 Write-Host 'Inspect evidence/runs for actual gates, rejections and accepted-task directories.'
 Write-Host 'Start Studio with: .venv\Scripts\python.exe -m taskforge serve --config configs/live.local.toml --port 8765'
 exit $taskforgeExit

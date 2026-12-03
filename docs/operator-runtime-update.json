@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-03",
+  "source": "Operator-provided normal PowerShell output",
+  "command": ".\\scripts\\run-live.ps1 -Count 1 -CandidateBudget 3",
+  "docker": {"status": "passed", "server_version": "29.6.1"},
+  "ollama": {"status": "blocked", "endpoint": "http://127.0.0.1:11434/api/tags", "error": "Unable to connect to the remote server"},
+  "script_exit_code": null,
+  "generation_started": false,
+  "accepted_generated_tasks": 0
+}

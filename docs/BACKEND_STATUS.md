@@ -10,7 +10,7 @@ Shared baseline: `4ec36ca670081fc5d0557ead0a8b5a22b02614f1`.
   bounded run orchestration; cooperative cancellation; cross-process generation
   lease; restart recovery; real event journals/replay; safe artifact allowlist;
   Studio launch/event/log compatibility adapters; strict duplicate JSON rejection.
-- Completed and verified: 161 tests passed on Python 3.13.7 in the local
+- Completed and verified: 166 tests passed on Python 3.13.7 in the local
   compatibility dependency environment; Ruff 0.16.1 lint and formatting passed.
   Six tests exercise FastAPI 0.111.0 / Pydantic 1.10.26 / httpx 0.25.0 from
   locally available pure Python compatibility modules. The pinned API versions
@@ -34,6 +34,9 @@ dependency audits, pinned FastAPI installation and package build remain unverifi
 where tooling cannot be installed. Optional API/development dependencies are
 directly pinned; their complete transitive lock is outstanding.
 
-The normal Windows terminal also reported the Docker Linux-engine named pipe
-missing when run-live.ps1 was executed. The operator is starting Docker Desktop;
-live generation remains blocked until docker info and the other prerequisites pass.
+The operator's later normal Windows run verified Docker 29.6.1. Ollama's API
+was not listening, so generation did not start. The helper now starts an installed
+local daemon automatically and clearly distinguishes missing models from startup
+failures. Five Windows helper tests pass. Actual generation is still blocked
+until all runtime prerequisites pass; operator-runtime-update.json preserves the
+reported result separately from this session's restricted-environment checks.

@@ -74,6 +74,10 @@ cd D:\workspace\taskforge-submission
 .\scripts\run-live.ps1 -Count 1 -CandidateBudget 3
 ```
 
+The helper starts the installed Ollama daemon on loopback if it is not already
+reachable, then checks the selected model. It does not change the model directory
+or download models automatically. Startup failures point to `.taskforge/live/` logs.
+
 The helper checks model/engine readiness, installs tools, clones Click into the
 sibling `click` directory, resolves the baseline, builds the trusted validation
 image, records its immutable ID, runs the manual Harbor smoke and starts automated
