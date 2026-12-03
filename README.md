@@ -1,43 +1,55 @@
 # TaskForge AI
 
-## Current readiness checkpoint - 3 December 2026, after GitHub push
+## Current readiness checkpoint - 3 December 2026, 22:00 IST
 
-The owner pushed integration/submission through
-54cb3529f10a9a8c6dc06372b2b01d8064ccfcb3; GitHub confirmed the commit. Core CI passed
-on Ubuntu/Windows and Python 3.12/3.13, including package installation and optional
-FastAPI checks. Integrated Studio CI passed. The older browser smoke failed because
-its model inventory fixture still named Qwen while the default changed to Gemma;
-that fixture is corrected without removing assertions.
+GitHub contains integration/submission through
+5ea43bc92d88eaf179423002535e4c169872c554. The subsequent working checkpoint fixes
+discovery citation context and prepares audited dependency updates; inspect Git HEAD
+for its exact identity. No generated task is accepted yet.
 
-Fresh local backend verification after fixes: **193 passed, 94 subtests passed,
-58.55 seconds; coverage 86.17% (85% target met)**. One existing collection warning;
-no test failures, errors or skips. Strict mypy, Ruff lint and formatting pass.
-Bandit has zero remaining findings with five explicitly reviewed, narrowly
-suppressed rule instances; see docs/SOURCE_SECURITY_REVIEW.md (or
-SOURCE_SECURITY_REVIEW.md from this directory). The original scan is preserved.
-Extended quality CI now runs on integration pushes and checks all API/development/
-Harbor requirements, package builds and the full API-enabled coverage suite.
-Local audit/build access is still restricted; their fresh CI results remain pending.
+Real run 20261203T161937-07a17087 completed with shortfall in 93.17 seconds.
+Gemma returned valid JSON in one call (3310 prompt tokens, 215 output tokens,
+4.13 output tokens/second), but its candidate referenced a nonexistent file.
+No candidate reached G01-G12. The original rejected candidate was not retained by
+that version, so its exact citation cannot be reconstructed. Prompt taskforge-3
+now preserves exact paths during context trimming, specifies citation syntax,
+and retains rejected candidates privately. Validation strictness is unchanged.
+Manual Harbor trials again completed Oracle 1.0 and NOP 0.0 at 16:18:31Z and
+16:19:24Z (21:48:31 and 21:49:24 IST), excluded from accepted-task counts.
 
-Docker recovered after Docker Desktop restart and returned 29.6.1. Fresh manual
-Harbor trials completed Oracle 1.0 and NOP 0.0 at 16:07:28Z and 16:08:08Z, excluded
-from task counts. Real run 20261203T160824-e0dc58b8 failed after 142.50 seconds with
-zero candidates/accepted tasks: one HTTP 500, then two schema-invalid discovery
-responses. This is a failed terminal run, not running work or a gate success.
+At 5ea43bc, fresh core CI passed on Ubuntu/Windows and Python 3.12/3.13.
+Extended CI passed lint, format, strict types, coverage, source security and
+package build. Dependency audit failed: pytest 9.0.2 and Starlette 0.50.0 have
+reported advisories. Proposed pins are pytest 9.0.3, FastAPI 0.137.2 and
+Starlette 1.3.1, including the trusted validation image; these need a fresh
+installation, regression suite and audit before claiming security clearance.
+The older UI smoke passed its first health check but timed out after saving
+model settings; its five-second assertion raced the five-second polling cycle.
+The assertion remains, with a 15-second bound for the asynchronous refresh.
 
-The generation schema now names all five required Candidate score fields and
-their bounds, required nonempty collections, and acceptance criterion IDs. The
-validator is unchanged in strictness. Private history retains bounded schema
-diagnostics and invalid-output hashes; diagnostics are never fed to sibling
-stages or public events. Prompt version is taskforge-2. A new live run must verify
-this fix before any acceptance claim.
+Integrated Studio CI passed locked installation, typecheck, lint, 12 Vitest
+tests, production build, 3 Playwright tests and all 71 recorded browser checks
+with zero reported accessibility violations or browser errors. Local backend
+verification at 5ea43bc was 193 tests and 94 subtests, 86.17% coverage; this is
+not a result for the new dependency pins. The discovery change passed 38 focused
+tests and 54 subtests plus Ruff and strict mypy using the previous installed pins.
+The wheel and source archive also built successfully offline from the existing
+cache; the independent CI package build passed. Bandit has five documented
+narrow suppressions and no remaining findings; the original scan is preserved.
 
-The hosted site remains the approved recorded deployment at
-https://taskforge-studio.vercel.app with its labeled earlier snapshot and zero
-accepted tasks. It has not been switched to live execution. The older checkpoint
-details below are historical where superseded by this section.
+https://taskforge-studio.vercel.app remains the approved recorded deployment,
+with execution disabled and zero accepted tasks. The export in this checkout
+contains the latest terminal runs and manual trial timestamps. Git-triggered
+previews failed because the build root was the repository root; the Vercel
+project is now configured for frontend, Node 22 and build:recorded. A new preview
+must verify that correction. The redeploy connector returned a provider API
+error about an injected public property; production was not changed.
 
-
+Verdict: demonstrable recorded interface, not a completed benchmark submission.
+Remaining blockers: accepted genuine tasks through every mandatory gate, fresh
+security/dependency verification, corrected browser CI and a verified new preview.
+The Click baseline remains provisional. Older sections below are historical
+checkpoints and must not override these current results.
 
 ## Deployed recorded demo - 3 December 2026
 

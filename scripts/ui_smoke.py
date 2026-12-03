@@ -268,7 +268,9 @@ def main() -> None:
                     saved_settings = json.loads((evidence / "local-ai-settings.json").read_text(encoding="utf-8"))
                     assert saved_settings["model"] == "qwen2.5-coder:14b"
                     assert saved_settings["policy"]["request_timeout"] == 360
-                    expect(page.get_by_text("Ready for inference", exact=True)).to_be_visible()
+                    # Saving invalidates health; the next five-second poll collects
+                    # the asynchronous probe. Allow two poll cycles, retaining the assertion.
+                    expect(page.get_by_text("Ready for inference", exact=True)).to_be_visible(timeout=15000)
                     page.screenshot(path=str(ARTIFACTS / "desktop-local-ai.png"), full_page=True)
                     completed.append("Local AI inventory, honest unavailable stats, model switching, settings persistence and CSRF header")
 

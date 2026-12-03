@@ -25,20 +25,20 @@ from taskforge.repository import Repository, relevant_context
 
 def discover(
     provider: Provider, index: dict[str, Any], budget: int
-) -> tuple[list[Candidate], list[dict[str, str]]]:
+) -> tuple[list[Candidate], list[dict[str, Any]]]:
     response = provider.complete(
         "discovery",
         {
             "index": index,
             "budget": budget,
             "response": {"candidates": [contract_hint(Candidate)]},
-            "strategy": "Find testable behavioral gaps in documented public APIs; cite repository paths. Do not return implemented features.",
+            "strategy": "Find testable behavioral gaps in documented public APIs. Return up to budget diverse candidates. Evidence must contain only exact file paths from index.files or symbol.file, with no line numbers, symbols, prose or Markdown. Do not return implemented features.",
         },
     )
     if set(response) != {"candidates"} or not isinstance(response["candidates"], list):
         raise ContractError("Discovery response must contain a candidates list")
     selected: list[Candidate] = []
-    rejected: list[dict[str, str]] = []
+    rejected: list[dict[str, Any]] = []
     for raw in response["candidates"][:budget]:
         try:
             candidate = parse(Candidate, raw)
@@ -52,7 +52,8 @@ def discover(
                 raise ContractError("Near-duplicate candidate")
             selected.append(candidate)
         except ContractError as exc:
-            rejected.append({"reason": str(exc)})
+            # Private run artifact; public APIs expose only the generic rejection reason.
+            rejected.append({"reason": str(exc), "candidate": raw})
     return sorted(selected, key=lambda c: (-c.score, c.id)), rejected
 
 

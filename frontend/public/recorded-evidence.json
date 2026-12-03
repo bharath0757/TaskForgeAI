@@ -22,6 +22,30 @@
   },
   "runs": [
     {
+      "status": "shortfall",
+      "requested": 1,
+      "accepted": 0,
+      "mock": false,
+      "dry_run": false,
+      "duration_seconds": 93.16881770000145,
+      "candidate_count": 0,
+      "started_at": "2026-12-03T16:19:37.037832+00:00",
+      "run_id": "20261203T161937-07a17087",
+      "finished_at": "2026-12-03T16:21:10.205498+00:00"
+    },
+    {
+      "status": "error",
+      "requested": 1,
+      "accepted": 0,
+      "mock": false,
+      "dry_run": false,
+      "duration_seconds": 142.50185930000043,
+      "candidate_count": null,
+      "started_at": "2026-12-03T16:08:24.234074+00:00",
+      "run_id": "20261203T160824-e0dc58b8",
+      "finished_at": "2026-12-03T16:10:46.735275+00:00"
+    },
+    {
       "status": "cancelled",
       "requested": 1,
       "accepted": 0,
@@ -36,7 +60,7 @@
   ],
   "candidates": [],
   "summary": {
-    "runs": 1,
+    "runs": 3,
     "candidates": 0,
     "accepted": 0,
     "rejected": 0,
@@ -50,9 +74,19 @@
   ],
   "_source": "recorded",
   "recording": {
-    "exported_at": "2026-12-03T15:28:37.909858+00:00",
+    "exported_at": "2026-12-03T16:27:53.808310+00:00",
     "execution_available": false,
     "source_records": [
+      {
+        "record": "run.json",
+        "run_id": "20261203T161937-07a17087",
+        "sha256": "c4d95859ca05bd7421892f558215b198904aba72decabadbd5edac16e0acf685"
+      },
+      {
+        "record": "run.json",
+        "run_id": "20261203T160824-e0dc58b8",
+        "sha256": "a09f24c23c8d1b719a9301030f38a7e016a9f58d14db9bfc623137239a83dbbd"
+      },
       {
         "record": "run.json",
         "run_id": "20261203T143842-c9076a84",
@@ -60,23 +94,23 @@
       },
       {
         "record": "manual-harbor-results",
-        "sha256": "8e1751c29dcbfb5430384f79515dfd9a387d26c1b6255f956c4c4f8561e66964"
+        "sha256": "38162968e81ae25e1f428bcd5dfa387198c60ffeba5510cf2cf0b0b8ddac56e3"
       }
     ],
     "manual_harbor_trials": [
       {
         "agent": "oracle",
         "reward": 1.0,
-        "started_at": "2026-12-03T14:36:03.527698Z",
-        "finished_at": "2026-12-03T14:36:41.883292Z",
+        "started_at": "2026-12-03T16:17:56.065395Z",
+        "finished_at": "2026-12-03T16:18:31.438158Z",
         "fixture": "manual-smoke",
         "counts_as_generated": false
       },
       {
         "agent": "nop",
         "reward": 0.0,
-        "started_at": "2026-12-03T14:37:56.899188Z",
-        "finished_at": "2026-12-03T14:38:25.544013Z",
+        "started_at": "2026-12-03T16:18:56.271228Z",
+        "finished_at": "2026-12-03T16:19:24.705937Z",
         "fixture": "manual-smoke",
         "counts_as_generated": false
       }

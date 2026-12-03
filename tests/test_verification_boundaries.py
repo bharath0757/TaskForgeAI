@@ -44,7 +44,8 @@ class ContextBoundaryTests(unittest.TestCase):
                 "files": ["x" * 10000],
                 "tests": ["x" * 10000],
                 "symbols": [
-                    {"name": "feature" + str(i), "docstring": "x" * 200} for i in range(100)
+                    {"name": "feature" + str(i), "file": "src/api.py", "docstring": "x" * 200}
+                    for i in range(100)
                 ],
             },
         }
@@ -54,6 +55,20 @@ class ContextBoundaryTests(unittest.TestCase):
         self.assertLess(len(result["index"]["symbols"]), 100)
         self.assertLessEqual(metrics["estimated_prompt_tokens"], 964)
         self.assertEqual(len(payload["index"]["symbols"]), 100)
+        self.assertEqual(result["index"]["files"], ["src/api.py"])
+
+    def test_discovery_retains_rejected_candidate_without_accepting_invalid_paths(self):
+        from taskforge.generation import discover
+        from taskforge.providers import MockProvider
+
+        index = {
+            "files": ["src/api.py"],
+            "symbols": [{"name": "sample", "file": "missing.py", "signature": "()"}],
+        }
+        candidates, rejected = discover(MockProvider(), index, 1)
+        self.assertEqual(candidates, [])
+        self.assertEqual(rejected[0]["candidate"]["evidence"], ["missing.py"])
+        self.assertIn("nonexistent", rejected[0]["reason"])
 
     def test_required_context_that_cannot_fit_is_rejected(self):
         for payload, window in (

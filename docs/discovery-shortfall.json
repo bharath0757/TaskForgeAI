@@ -1,0 +1,14 @@
+{
+  "run_id": "20261203T161937-07a17087",
+  "status": "shortfall",
+  "accepted": 0,
+  "candidate_count": 0,
+  "duration_seconds": 93.16881770000145,
+  "started_at": "2026-12-03T16:19:37.037832+00:00",
+  "finished_at": "2026-12-03T16:21:10.205498+00:00",
+  "prompt_version": "taskforge-2",
+  "provider_calls": 1,
+  "reason": "Candidate evidence references nonexistent files",
+  "mandatory_gates_executed": false,
+  "previous_checkpoint": "docs/live-readiness-progress.json"
+}

@@ -223,11 +223,24 @@ def fit_context(
             index.pop(optional, None)
         symbols = index.get("symbols", [])
         if isinstance(symbols, list):
+            # Keep exact citation paths alongside every retained API. The complete
+            # inventory may be too large, but invented or annotated paths are invalid.
+            def citation_paths() -> list[str]:
+                return sorted(
+                    {
+                        s["file"]
+                        for s in symbols
+                        if isinstance(s, dict) and isinstance(s.get("file"), str)
+                    }
+                )
+
+            index["files"] = citation_paths()
             for symbol in symbols:
                 if isinstance(symbol, dict):
                     symbol.pop("docstring", None)
             while len(symbols) > 1 and estimated_tokens([system, schema, data]) > budget:
                 symbols.pop()
+                index["files"] = citation_paths()
         removals.append("index narrowed to fitting public API symbols")
     after = estimated_tokens([system, schema, data])
     if after > budget:
