@@ -9,7 +9,7 @@ baseline_status = "provisional"
 source_dir = "src/click"
 regression_dir = "tests"
 provider = "ollama"
-model = "qwen2.5-coder:7b"
+model = "gemma4:12b"
 # Build a trusted baseline image first; replace with its immutable sha256 image ID.
 image = ""
 output = "../evidence"

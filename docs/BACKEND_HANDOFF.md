@@ -27,7 +27,7 @@ proxy's Host/Origin handling is coordinated; do not relax backend origin checks.
 
 Current startup (compatibility server): `PYTHONPATH=src python -m taskforge serve
 --config configs/click.toml --port 8765` using Python 3.12+. No API key is needed
-for Ollama. Start Ollama on loopback with qwen2.5-coder:7b installed. Docker must
+for Ollama. Start Ollama on loopback with gemma4:12b installed. Docker must
 provide a Linux engine and an immutable trusted image; Harbor must be 0.25.0.
 
 Installation with network access: `uv sync --locked`, then
@@ -53,3 +53,10 @@ On restricted Windows hosts, scripts/run-browser-tests.cjs runs the unchanged
 frontend browser tests with a directly owned Vite process and a numeric-loopback
 URL. Set PLAYWRIGHT_BROWSERS_PATH to the real cache and TASKFORGE_TEST_PYTHON to
 Python 3.12+; preload scripts/ci/python-launcher.cjs via NODE_OPTIONS if needed.
+
+Model update: the operator selected `gemma4:12b` as the new default. Backend
+configuration, live helper and adapter smoke use that model. The live helper
+also accepts `-Model` for an explicit override. Studio already includes the
+configured model in both selectors. Gemini should update its static Qwen default
+recommendation/help text and offline fallback when next editing frontend copy;
+those strings do not override the model supplied by the backend.

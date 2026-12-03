@@ -39,10 +39,10 @@ class WindowsRuntimeTests(unittest.TestCase):
             result = self.run_ps(
                 self.source()
                 + """
-function Invoke-RestMethod { [pscustomobject]@{models=@([pscustomobject]@{name='qwen2.5-coder:7b'})} }
+function Invoke-RestMethod { [pscustomobject]@{models=@([pscustomobject]@{name='gemma4:12b'})} }
 function Start-Process { throw 'Must not start another daemon' }
 $models=Get-TaskForgeOllamaModels -ProjectRoot $PWD
-if ($models.models[0].name -ne 'qwen2.5-coder:7b') { throw 'Model inventory changed' }
+if ($models.models[0].name -ne 'gemma4:12b') { throw 'Model inventory changed' }
 """,
                 Path(temp),
             )
@@ -125,7 +125,7 @@ function docker {
     if ($args[0] -eq 'info') { '29.6.1' }
     if ($args[0] -eq 'image') { 'sha256:' + ('a'*64) }
 }
-function Invoke-RestMethod { [pscustomobject]@{models=@([pscustomobject]@{name='qwen2.5-coder:7b'})} }
+function Invoke-RestMethod { [pscustomobject]@{models=@([pscustomobject]@{name='gemma4:12b'})} }
 function git { $global:LASTEXITCODE=0 }
 function uv { $global:LASTEXITCODE=0; ($args | ConvertTo-Json -Compress) | Add-Content uv-calls.jsonl }
 & './scripts/run-live.ps1' -Count 1 -CandidateBudget 3 -PythonExecutable '"""
@@ -136,6 +136,7 @@ function uv { $global:LASTEXITCODE=0; ($args | ConvertTo-Json -Compress) | Add-C
             self.assertEqual(result.returncode, 0, result.stderr)
             config = tomllib.loads((root / "configs/live.local.toml").read_text())
             self.assertEqual(config["image"], "sha256:" + "a" * 64)
+            self.assertEqual(config["model"], "gemma4:12b")
             self.assertEqual(config["policy"]["candidate_budget"], 3)
             calls = [
                 json.loads(line) for line in (root / "uv-calls.jsonl").read_text().splitlines()

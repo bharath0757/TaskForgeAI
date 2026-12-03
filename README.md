@@ -51,7 +51,7 @@ does not rewrite Host/Origin to satisfy the backend's strict policy.
 ## Ollama, Docker, Click and the first real task
 
 No paid API account or API key is required. The provider is Ollama, endpoint
-`http://127.0.0.1:11434`, default model `qwen2.5-coder:7b`, concurrency 1.
+`http://127.0.0.1:11434`, default model `gemma4:12b`, concurrency 1.
 Optional models are `qwen2.5-coder:14b` and `qwen3-coder:30b`. Start locally:
 
 ```powershell
@@ -59,7 +59,7 @@ $env:OLLAMA_HOST = '127.0.0.1:11434'
 $env:OLLAMA_NO_CLOUD = 'true'
 ollama serve
 # In another normal terminal:
-ollama pull qwen2.5-coder:7b
+ollama pull gemma4:12b
 ```
 
 Start Docker Desktop with Linux containers. Harbor must be exactly 0.25.0.
@@ -77,6 +77,7 @@ cd D:\workspace\taskforge-submission
 The helper starts the installed Ollama daemon on loopback if it is not already
 reachable, then checks the selected model. It does not change the model directory
 or download models automatically. Startup failures point to `.taskforge/live/` logs.
+It defaults to `gemma4:12b`; use `-Model <installed-model>` to select another model.
 
 The helper checks model/engine readiness, installs tools, clones Click into the
 sibling `click` directory, resolves the baseline, builds the trusted validation

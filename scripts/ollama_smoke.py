@@ -14,7 +14,7 @@ from taskforge.models import ContractError, Review, jsonable, parse
 from taskforge.providers import OllamaClient, OllamaProvider, contract_hint
 
 
-MODEL = "qwen2.5-coder:7b"
+MODEL = "gemma4:12b"
 OUTPUT = Path(".taskforge/ollama-smoke/results.json")
 
 

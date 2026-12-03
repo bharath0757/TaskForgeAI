@@ -123,7 +123,7 @@ class Config:
     source_dir: str = "src/click"
     regression_dir: str = "tests"
     provider: str = "ollama"
-    model: str = "qwen2.5-coder:7b"
+    model: str = "gemma4:12b"
     image: str = ""
     output: str = "evidence"
     team: str = "GB Solutions"

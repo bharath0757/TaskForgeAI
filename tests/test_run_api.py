@@ -232,7 +232,7 @@ class APIHTTPTests(unittest.TestCase):
         payload = {
             "repository_url": "https://github.com/pallets/click.git",
             "baseline": "",
-            "model": "qwen2.5-coder:7b",
+            "model": "gemma4:12b",
             "requested_tasks": 1,
             "candidate_budget": 3,
             "max_repairs": 2,
@@ -252,7 +252,7 @@ class APIHTTPTests(unittest.TestCase):
         payload = {
             "repository_url": "https://evil.example/repo",
             "baseline": "",
-            "model": "qwen2.5-coder:7b",
+            "model": "gemma4:12b",
             "requested_tasks": 1,
             "candidate_budget": 3,
             "max_repairs": 2,

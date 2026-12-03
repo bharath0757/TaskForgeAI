@@ -102,8 +102,8 @@ only to that fixture and are not included in generated-task counts.
    PowerShell, `docker info` must succeed. If it fails, inspect Docker Desktop's
    startup error and `wsl --status`; Windows feature/virtualization fixes may require
    an administrator and a reboot. Do not bypass validation to work around it.
-2. Verify `ollama list` includes qwen2.5-coder:7b and that the local service is
-   reachable. Use `ollama pull qwen2.5-coder:7b` if necessary; API keys are not used.
+2. Verify `ollama list` includes gemma4:12b and that the local service is
+   reachable. Use `ollama pull gemma4:12b` if necessary; API keys are not used.
 3. From `D:/workspace/taskforge-submission`, run
    `./scripts/run-live.ps1 -Count 1 -CandidateBudget 3` in normal PowerShell.
    The helper prepares the Python tools, Click checkout and immutable validation

@@ -1,0 +1,19 @@
+{
+  "scope": "Local model availability only; no inference or task validation executed",
+  "checked_at": "2026-12-03T14:20:23.297011+00:00",
+  "endpoint": "http://127.0.0.1:11434",
+  "ollama_version": "0.40.19",
+  "reachable": true,
+  "ready": true,
+  "model": "gemma4:12b",
+  "digest": "4eb23ef187e2c5462566d6a1d3bbbc2f1346d0b4327cbb66d58fffbcc9b2b05c",
+  "installed": true,
+  "capabilities": [
+    "completion",
+    "vision",
+    "audio",
+    "tools",
+    "thinking"
+  ],
+  "errors": []
+}

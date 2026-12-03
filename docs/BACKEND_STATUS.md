@@ -28,6 +28,14 @@ Shared baseline: `4ec36ca670081fc5d0557ead0a8b5a22b02614f1`.
   The directly owned Vite harness also exits with code 0 (3 passed in 12.1s).
 - Actual accepted generated tasks: zero. Historical manual Harbor fixture is separate.
 
+Model update: the default is now `gemma4:12b`, as selected by the operator.
+The local provider confirmed it installed and ready on Ollama 0.40.19, with
+digest `4eb23ef187e2c5462566d6a1d3bbbc2f1346d0b4327cbb66d58fffbcc9b2b05c`.
+This checks model availability, not successful inference or task validation.
+Docker remains inaccessible to this restricted session; the operator's normal
+Windows session has reported Docker 29.6.1. Earlier blocker records below are
+historical. The live helper now uses Gemma and accepts an explicit `-Model`.
+
 The pre-fix snapshot had 136 tests, 122 passed, 10 failed, 4 errored. Fresh
 results are in verification.json. Targets for 85% coverage, clean mypy/Bandit/
 dependency audits, pinned FastAPI installation and package build remain unverified

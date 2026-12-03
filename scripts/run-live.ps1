@@ -1,6 +1,7 @@
 param(
     [ValidateRange(1, 20)][int]$Count = 1,
     [ValidateRange(1, 60)][int]$CandidateBudget = 3,
+    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$')][string]$Model = 'gemma4:12b',
     [string]$PythonExecutable = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -17,8 +18,8 @@ docker info --format '{{.ServerVersion}}'
 if ($LASTEXITCODE -ne 0) { throw 'Start Docker Desktop with Linux containers in this Windows session.' }
 . (Join-Path $PSScriptRoot 'ollama-runtime.ps1')
 $taskforgeModels = Get-TaskForgeOllamaModels -ProjectRoot $taskforgeRoot
-if (-not ($taskforgeModels.models | Where-Object name -eq 'qwen2.5-coder:7b')) {
-    throw 'Run ollama pull qwen2.5-coder:7b first. API keys are not required.'
+if (-not ($taskforgeModels.models | Where-Object name -eq $Model)) {
+    throw "Run ollama pull $Model first. API keys are not required."
 }
 $taskforgePython = Join-Path $taskforgeRoot '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $taskforgePython)) {
@@ -45,6 +46,7 @@ if ($LASTEXITCODE -ne 0 -or $taskforgeImage -notmatch '^sha256:[0-9a-f]{64}$') {
 $taskforgeConfig = Join-Path $taskforgeRoot 'configs\live.local.toml'
 $taskforgeSource = Get-Content -LiteralPath 'configs\click.toml' -Raw
 $taskforgeSource = $taskforgeSource -replace "`r`n", "`n"
+$taskforgeSource = $taskforgeSource -replace '(?m)^model = .*$', ('model = "' + $Model + '"')
 $taskforgeSource = $taskforgeSource -replace '(?m)^image = .*$', ('image = "' + $taskforgeImage + '"')
 $taskforgeSource = $taskforgeSource -replace '(?m)^repository_path = .*$', ('repository_path = "' + ($taskforgeClick -replace '\\', '/') + '"')
 $taskforgeSource = $taskforgeSource -replace '(?m)^candidate_multiplier = 3$', ("candidate_multiplier = 3`ncandidate_budget = $CandidateBudget")
