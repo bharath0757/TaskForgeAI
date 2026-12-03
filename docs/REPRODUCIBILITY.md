@@ -22,6 +22,9 @@ git rev-parse HEAD
 
 The fast-forward merge refuses diverged history. Do not reset the original tree.
 No merge into main is authorized.
+The session's normal GitHub push failed DNS resolution. After the successful
+fast-forward and review in normal PowerShell, publish only the integration branch
+with `git push -u origin integration/submission`. No force option is needed.
 
 Use the installed local Gemma model; no new model download is necessary. Once
 Docker Desktop's Linux engine is healthy, the smallest continuation command is:
