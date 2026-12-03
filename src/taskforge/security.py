@@ -11,9 +11,15 @@ from taskforge.models import Bundle, ContractError
 
 def safe_relative(value: str) -> str:
     path = PurePosixPath(value)
-    if (not value or "\\" in value or ":" in value or path.is_absolute()
-            or any(part in ("", ".", "..") for part in value.split("/"))
-            or any(ord(c) < 32 for c in value) or not re.fullmatch(r"[\w./-]+", value)):
+    if (
+        not value
+        or "\\" in value
+        or ":" in value
+        or path.is_absolute()
+        or any(part in ("", ".", "..") for part in value.split("/"))
+        or any(ord(c) < 32 for c in value)
+        or not re.fullmatch(r"[\w./-]+", value)
+    ):
         raise ContractError(f"Unsafe relative path: {value!r}")
     return value
 
@@ -24,7 +30,7 @@ def contained(root: Path, relative: str) -> Path:
     for component in [result, *result.parents]:
         if component == root.parent:
             break
-        if component.is_symlink():
+        if component.is_symlink() or component.is_junction():
             raise ContractError("Symlink paths are forbidden")
     if not result.resolve().is_relative_to(root.resolve()):
         raise ContractError("Path escapes its root")
@@ -36,9 +42,19 @@ def patch_paths(diff: str, source_dir: str) -> list[str]:
     safe_relative(source_dir)
     if len(diff.encode()) > 1_000_000 or not diff.endswith("\n"):
         raise ContractError("Patch must end in a newline and be smaller than 1 MB")
-    forbidden = ("GIT binary patch", "Binary files", "new file mode 120000", "old mode",
-                 "new mode", "rename from", "rename to", "copy from", "copy to",
-                 "deleted file mode", "Subproject commit")
+    forbidden = (
+        "GIT binary patch",
+        "Binary files",
+        "new file mode 120000",
+        "old mode",
+        "new mode",
+        "rename from",
+        "rename to",
+        "copy from",
+        "copy to",
+        "deleted file mode",
+        "Subproject commit",
+    )
     if any(marker in diff for marker in forbidden):
         raise ContractError("Binary, symlink, mode, delete and rename patches are forbidden")
     paths: list[str] = []
@@ -84,8 +100,9 @@ def inspect_tests(bundle: Bundle) -> None:
         tree = ast.parse(bundle.tests.source)
     except SyntaxError as exc:
         raise ContractError(f"Malformed feature tests: {exc.msg}") from exc
-    definitions = [n for n in tree.body if isinstance(n, ast.FunctionDef)
-                   and n.name.startswith("test_")]
+    definitions = [
+        n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")
+    ]
     functions = {n.name: n for n in definitions}
     if len(functions) != len(definitions):
         raise ContractError("Duplicate test function names overwrite earlier behavior checks")
@@ -118,8 +135,18 @@ def inspect_tests(bundle: Bundle) -> None:
                 raise ContractError("Feature tests use a forbidden dynamic operation")
         if isinstance(node, ast.Attribute) and node.attr.startswith("__"):
             raise ContractError("Feature tests use forbidden introspection")
-    for marker in ("/solution", "reference.patch", "/logs/verifier", "/result", "reward.txt", "reward.json",
-                   "pytest.skip", "pytest.xfail", "mark.skip", "mark.xfail"):
+    for marker in (
+        "/solution",
+        "reference.patch",
+        "/logs/verifier",
+        "/result",
+        "reward.txt",
+        "reward.json",
+        "pytest.skip",
+        "pytest.xfail",
+        "mark.skip",
+        "mark.xfail",
+    ):
         if marker in bundle.tests.source:
             raise ContractError(f"Feature tests contain forbidden content: {marker}")
 
@@ -140,6 +167,14 @@ def inspect_bundle(bundle: Bundle, source_dir: str, min_mutants: int, max_mutant
         if mutant.criterion not in bundle.tests.traceability:
             raise ContractError("Mutant must identify a covered criterion")
     instruction = str(bundle.specification)
-    if any(marker in instruction for marker in ("diff --git", "reference.patch", "/solution",
-                                                "test_feature.py", "reward.txt")):
+    if any(
+        marker in instruction
+        for marker in (
+            "diff --git",
+            "reference.patch",
+            "/solution",
+            "test_feature.py",
+            "reward.txt",
+        )
+    ):
         raise ContractError("Specification contains private solution/verifier details")

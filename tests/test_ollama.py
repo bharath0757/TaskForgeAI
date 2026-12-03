@@ -1,4 +1,5 @@
 """Real loopback HTTP tests with a simulated Ollama daemon; not model-quality evidence."""
+
 from __future__ import annotations
 
 import dataclasses
@@ -18,9 +19,13 @@ from taskforge.models import ContractError
 from taskforge.ollama import OllamaClient, OllamaError, OllamaProvider, strict_json
 from taskforge.providers import SYSTEM
 
-
-REVIEW = {"approved": False, "novelty_reason": "Simulated transport fixture", "leakage_reason": "Fixture only",
-          "alignment_reason": "No benchmark evidence", "concerns": ["Synthetic test response"]}
+REVIEW = {
+    "approved": False,
+    "novelty_reason": "Simulated transport fixture",
+    "leakage_reason": "Fixture only",
+    "alignment_reason": "No benchmark evidence",
+    "concerns": ["Synthetic test response"],
+}
 MODEL = "qwen2.5-coder:7b"
 
 
@@ -40,7 +45,18 @@ class FakeHandler(BaseHTTPRequestHandler):
         if self.path == "/api/version":
             self.send_data({"version": "0.35.0"})
         elif self.path == "/api/tags":
-            self.send_data({"models": [{"name": MODEL, "size": 123456, "digest": "a" * 64, "details": {"quantization_level": "Q4_K_M"}}]})
+            self.send_data(
+                {
+                    "models": [
+                        {
+                            "name": MODEL,
+                            "size": 123456,
+                            "digest": "a" * 64,
+                            "details": {"quantization_level": "Q4_K_M"},
+                        }
+                    ]
+                }
+            )
         elif self.path == "/api/ps":
             self.send_data({"models": []})
         else:
@@ -65,15 +81,36 @@ class FakeHandler(BaseHTTPRequestHandler):
             if isinstance(response, int):
                 self.send_data({}, response)
                 return
-            final = {"model": MODEL, "done": True, "done_reason": server.done_reason,
-                     "prompt_eval_count": 120, "eval_count": 45, "total_duration": 200000000,
-                     "load_duration": 10000000, "prompt_eval_duration": 20000000, "eval_duration": 100000000}
+            final = {
+                "model": MODEL,
+                "done": True,
+                "done_reason": server.done_reason,
+                "prompt_eval_count": 120,
+                "eval_count": 45,
+                "total_duration": 200000000,
+                "load_duration": 10000000,
+                "prompt_eval_duration": 20000000,
+                "eval_duration": 100000000,
+            }
             if payload.get("stream"):
-                fragments = [{"model": MODEL, "message": {"role": "assistant", "content": response[:12]}, "done": False},
-                             {"model": MODEL, "message": {"role": "assistant", "content": response[12:]}, "done": False}]
+                fragments = [
+                    {
+                        "model": MODEL,
+                        "message": {"role": "assistant", "content": response[:12]},
+                        "done": False,
+                    },
+                    {
+                        "model": MODEL,
+                        "message": {"role": "assistant", "content": response[12:]},
+                        "done": False,
+                    },
+                ]
                 if not server.omit_final:
                     fragments.append({**final, "message": {"role": "assistant", "content": ""}})
-                self.send_data(b"".join(json.dumps(item).encode() + b"\n" for item in fragments), content_type="application/x-ndjson")
+                self.send_data(
+                    b"".join(json.dumps(item).encode() + b"\n" for item in fragments),
+                    content_type="application/x-ndjson",
+                )
             else:
                 self.send_data({**final, "message": {"role": "assistant", "content": response}})
         finally:
@@ -102,11 +139,23 @@ class OllamaTests(unittest.TestCase):
         self.server.delay = 0
         self.server.omit_final = False
         self.server.done_reason = "stop"
-        self.server.show = {"details": {"parameter_size": "7B"}, "model_info": {"qwen2.context_length": 32768}, "capabilities": ["completion"]}
+        self.server.show = {
+            "details": {"parameter_size": "7B"},
+            "model_info": {"qwen2.context_length": 32768},
+            "capabilities": ["completion"],
+        }
         self.settings = OllamaSettings(endpoint=self.endpoint, context_window=4096)
         self.policy = Policy(max_output_tokens=512, request_timeout=5, request_retries=1)
-        self.hardware = patch("taskforge.ollama.hardware_status", return_value={"detected": False, "ram_total_bytes": None,
-                              "ram_available_bytes": None, "gpus": [], "recommendation": "Unknown test hardware"})
+        self.hardware = patch(
+            "taskforge.ollama.hardware_status",
+            return_value={
+                "detected": False,
+                "ram_total_bytes": None,
+                "ram_available_bytes": None,
+                "gpus": [],
+                "recommendation": "Unknown test hardware",
+            },
+        )
         self.hardware.start()
         self.addCleanup(self.hardware.stop)
 
@@ -114,13 +163,25 @@ class OllamaTests(unittest.TestCase):
         return OllamaProvider(MODEL, self.policy, kwargs.pop("settings", self.settings), **kwargs)
 
     def test_loopback_only_configuration(self):
-        for endpoint in ("https://api.example.com", "http://0.0.0.0:11434", "http://127.0.0.1@evil.test",
-                         "http://localhost:11434/api", "http://localhost?x=y", "http://localhost#fragment",
-                         "http://localhost:99999", "http://2130706433:11434", "http://[::1%25lo]:11434"):
+        for endpoint in (
+            "https://api.example.com",
+            "http://0.0.0.0:11434",
+            "http://127.0.0.1@evil.test",
+            "http://localhost:11434/api",
+            "http://localhost?x=y",
+            "http://localhost#fragment",
+            "http://localhost:99999",
+            "http://2130706433:11434",
+            "http://[::1%25lo]:11434",
+        ):
             with self.subTest(endpoint=endpoint), self.assertRaises(ContractError):
                 OllamaSettings(endpoint=endpoint)
-        self.assertEqual(OllamaSettings(endpoint="http://localhost:11434").base_url, "http://127.0.0.1:11434")
-        self.assertEqual(OllamaSettings(endpoint="http://[::1]:11434").base_url, "http://[::1]:11434")
+        self.assertEqual(
+            OllamaSettings(endpoint="http://localhost:11434").base_url, "http://127.0.0.1:11434"
+        )
+        self.assertEqual(
+            OllamaSettings(endpoint="http://[::1]:11434").base_url, "http://[::1]:11434"
+        )
 
     def test_status_reports_real_simulated_daemon_metadata(self):
         result = OllamaClient(self.settings).status(MODEL)
@@ -172,7 +233,9 @@ class OllamaTests(unittest.TestCase):
         self.assertNotIn("Synthetic test response", json.dumps(events))
 
     def test_nonstreaming_schema_validation(self):
-        result = self.provider(settings=dataclasses.replace(self.settings, stream=False)).complete("review", {})
+        result = self.provider(settings=dataclasses.replace(self.settings, stream=False)).complete(
+            "review", {}
+        )
         self.assertEqual(result, REVIEW)
 
     def test_invalid_json_regenerates_same_stage_without_echoing_private_output(self):
@@ -207,7 +270,14 @@ class OllamaTests(unittest.TestCase):
         self.assertEqual(len(self.server.calls), 1)
 
     def test_environment_proxy_is_ignored(self):
-        with patch.dict("os.environ", {"HTTP_PROXY": "http://127.0.0.1:1", "HTTPS_PROXY": "http://127.0.0.1:1", "NO_PROXY": ""}):
+        with patch.dict(
+            "os.environ",
+            {
+                "HTTP_PROXY": "http://127.0.0.1:1",
+                "HTTPS_PROXY": "http://127.0.0.1:1",
+                "NO_PROXY": "",
+            },
+        ):
             self.assertTrue(OllamaClient(self.settings).status(MODEL)["ready"])
 
     def test_model_context_cap_is_enforced_before_chat(self):
@@ -218,7 +288,7 @@ class OllamaTests(unittest.TestCase):
         self.assertEqual(self.server.calls, [])
 
     def test_concurrency_is_bounded(self):
-        self.server.delay = .1
+        self.server.delay = 0.1
         provider = self.provider(settings=dataclasses.replace(self.settings, concurrency=2))
         with ThreadPoolExecutor(max_workers=4) as pool:
             results = list(pool.map(lambda _: provider.complete("review", {}), range(4)))
@@ -229,12 +299,14 @@ class OllamaTests(unittest.TestCase):
     def test_total_request_budget_is_thread_safe(self):
         self.policy = dataclasses.replace(self.policy, max_requests=1)
         provider = self.provider(settings=dataclasses.replace(self.settings, concurrency=2))
+
         def attempt(_):
             try:
                 provider.complete("review", {})
                 return True
             except ContractError:
                 return False
+
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(attempt, range(2)))
         self.assertEqual(sum(results), 1)
@@ -242,12 +314,24 @@ class OllamaTests(unittest.TestCase):
 
     def test_required_specification_is_never_trimmed(self):
         with self.assertRaisesRegex(ContractError, "Required specification"):
-            fit_context("tests", {"specification": {"required_behavior": "x" * 10000}}, SYSTEM,
-                        stage_schema("tests"), 4096, 512)
+            fit_context(
+                "tests",
+                {"specification": {"required_behavior": "x" * 10000}},
+                SYSTEM,
+                stage_schema("tests"),
+                4096,
+                512,
+            )
 
     def test_context_budget_uses_labeled_relevant_method_excerpt(self):
-        source = "import click\n" + "# unrelated padding\n" * 1000 + "def target_feature(value):\n    return value.strip()\n"
-        snippet = focused_source(source, 1200, "target_feature", [{"name": "target_feature", "line": 1002}])
+        source = (
+            "import click\n"
+            + "# unrelated padding\n" * 1000
+            + "def target_feature(value):\n    return value.strip()\n"
+        )
+        snippet = focused_source(
+            source, 1200, "target_feature", [{"name": "target_feature", "line": 1002}]
+        )
         self.assertIn("def target_feature", snippet)
         self.assertIn("original line", snippet)
         self.assertIn("not the complete file", snippet)
@@ -269,11 +353,18 @@ class OllamaTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             config = Config(output=temp)
             path = Path(temp) / "local-ai-settings.json"
-            path.write_text(json.dumps({"model": "local:7b", "ollama": {"temperature": .3},
-                                        "policy": {"request_timeout": 600}}))
+            path.write_text(
+                json.dumps(
+                    {
+                        "model": "local:7b",
+                        "ollama": {"temperature": 0.3},
+                        "policy": {"request_timeout": 600},
+                    }
+                )
+            )
             actual = load_local_ai_config(config)
             self.assertEqual(actual.model, "local:7b")
-            self.assertEqual(actual.ollama.temperature, .3)
+            self.assertEqual(actual.ollama.temperature, 0.3)
             self.assertEqual(actual.policy.request_timeout, 600)
             self.assertEqual(actual.policy.min_mutants, 3)
 

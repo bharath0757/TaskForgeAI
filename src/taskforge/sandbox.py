@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from taskforge.config import Config
+from taskforge.control import checkpoint
 from taskforge.execution import run
 from taskforge.models import ContractError, Execution
 
@@ -27,16 +28,25 @@ class TestOutcome:
 
     @property
     def passed(self) -> bool:
-        return (self.execution.exit_code == 0 and not self.execution.error
-                and not self.execution.timed_out and self.tests > 0
-                and self.failures == self.errors == self.skipped == 0)
+        return (
+            self.execution.exit_code == 0
+            and not self.execution.error
+            and not self.execution.timed_out
+            and self.tests > 0
+            and self.failures == self.errors == self.skipped == 0
+        )
 
     @property
     def absent(self) -> bool:
-        return (self.execution.exit_code == 1 and not self.execution.error
-                and not self.execution.timed_out and self.tests > 0
-                and self.failures > 0 and self.failures == self.behavioral_failures
-                and self.errors == self.skipped == 0)
+        return (
+            self.execution.exit_code == 1
+            and not self.execution.error
+            and not self.execution.timed_out
+            and self.tests > 0
+            and self.failures > 0
+            and self.failures == self.behavioral_failures
+            and self.errors == self.skipped == 0
+        )
 
 
 def parse_junit(execution: Execution, xml: str) -> TestOutcome:
@@ -64,8 +74,16 @@ def parse_junit(execution: Execution, xml: str) -> TestOutcome:
         identities = [case.get("classname", "") + "::" + name for case, name in zip(cases, names)]
         if len(set(identities)) != len(identities):
             raise ValueError("Duplicate JUnit test case identities")
-        return TestOutcome(execution, len(cases), len(failures), errors, skipped, behavioral,
-                           [case.get("name", "") for case in failures], identities)
+        return TestOutcome(
+            execution,
+            len(cases),
+            len(failures),
+            errors,
+            skipped,
+            behavioral,
+            [case.get("name", "") for case in failures],
+            identities,
+        )
     except (ET.ParseError, ValueError) as exc:
         execution.error = f"Missing or invalid pytest evidence: {exc}"
         return TestOutcome(execution, 0, 0, 1, 0, 0, [])
@@ -76,45 +94,79 @@ class DockerSandbox:
         self.config = config
 
     def preflight(self) -> str:
+        checkpoint()
         if not self.config.image:
             raise ContractError("Set a trusted immutable validation image ID in the configuration")
-        result = run(["docker", "image", "inspect", self.config.image, "--format", "{{.Id}}"],
-                     timeout=20)
+        result = run(
+            ["docker", "image", "inspect", self.config.image, "--format", "{{.Id}}"], timeout=20
+        )
         if result.exit_code != 0 or result.error or result.timed_out:
-            raise ContractError("Docker engine or configured image is unavailable: " +
-                                (result.error or result.stderr))
+            raise ContractError(
+                "Docker engine or configured image is unavailable: "
+                + (result.error or result.stderr)
+            )
         image_id = result.stdout.strip()
         if not image_id.startswith("sha256:"):
             raise ContractError("Docker did not return an immutable image identity")
         return image_id
 
-    def command(self, repo: Path, verifier: Path, output: Path, name: str,
-                target: str) -> list[str]:
+    def command(
+        self, repo: Path, verifier: Path, output: Path, name: str, target: str
+    ) -> list[str]:
         for path in (repo, verifier, output):
             if "," in str(path):
                 raise ContractError("Docker mount paths cannot contain commas")
         p = self.config.policy
-        return ["docker", "run", "--rm", "--name", name, "--network=none",
-                "--cap-drop=ALL", "--security-opt=no-new-privileges", "--read-only",
-                "--user=65534:65534", "--cpus=" + str(p.cpus),
-                "--memory=" + str(p.memory_mb) + "m", "--pids-limit=" + str(p.pids),
-                "--tmpfs=/tmp:rw,nosuid,nodev,size=256m", "--workdir=/repo",
-                "--mount", f"type=bind,source={repo.resolve()},target=/repo,readonly",
-                "--mount", f"type=bind,source={verifier.resolve()},target=/verifier,readonly",
-                "--mount", f"type=bind,source={output.resolve()},target=/result",
-                "--env=PYTHONPATH=/repo/src", "--env=PYTHONDONTWRITEBYTECODE=1",
-                "--env=PYTEST_DISABLE_PLUGIN_AUTOLOAD=1", "--env=HOME=/tmp",
-                "--env=PYTHONHASHSEED=0", "--env=LC_ALL=C.UTF-8", "--env=TZ=UTC",
-                "--entrypoint=python", self.config.image, "-m", "pytest", target,
-                "-q", "-p", "no:cacheprovider", "--junitxml=/result/results.xml",
-                "--basetemp=/tmp/pytest"]
+        return [
+            "docker",
+            "run",
+            "--rm",
+            "--name",
+            name,
+            "--network=none",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--read-only",
+            "--user=65534:65534",
+            "--cpus=" + str(p.cpus),
+            "--memory=" + str(p.memory_mb) + "m",
+            "--pids-limit=" + str(p.pids),
+            "--tmpfs=/tmp:rw,nosuid,nodev,size=256m",
+            "--workdir=/repo",
+            "--mount",
+            f"type=bind,source={repo.resolve()},target=/repo,readonly",
+            "--mount",
+            f"type=bind,source={verifier.resolve()},target=/verifier,readonly",
+            "--mount",
+            f"type=bind,source={output.resolve()},target=/result",
+            "--env=PYTHONPATH=/repo/src",
+            "--env=PYTHONDONTWRITEBYTECODE=1",
+            "--env=PYTEST_DISABLE_PLUGIN_AUTOLOAD=1",
+            "--env=HOME=/tmp",
+            "--env=PYTHONHASHSEED=0",
+            "--env=LC_ALL=C.UTF-8",
+            "--env=TZ=UTC",
+            "--entrypoint=python",
+            self.config.image,
+            "-m",
+            "pytest",
+            target,
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/result/results.xml",
+            "--basetemp=/tmp/pytest",
+        ]
 
     def tests(self, repo: Path, verifier: Path, feature: bool = True) -> TestOutcome:
+        checkpoint()
         with tempfile.TemporaryDirectory(prefix="taskforge-result-") as temp:
             output = Path(temp)
             output.chmod(0o777)
             name = "taskforge-" + uuid.uuid4().hex
-            target = "/verifier/test_feature.py" if feature else "/repo/" + self.config.regression_dir
+            target = (
+                "/verifier/test_feature.py" if feature else "/repo/" + self.config.regression_dir
+            )
             command = self.command(repo, verifier, output, name, target)
             try:
                 result = run(command, timeout=self.config.policy.timeout_seconds)
@@ -130,5 +182,6 @@ class DockerSandbox:
                 cleanup = run(["docker", "rm", "--force", name], timeout=20)
                 if cleanup.exit_code != 0 and "No such container" not in cleanup.stderr:
                     # Propagate cleanup failure; never silently leak generated workloads.
-                    raise ContractError("Container cleanup failed: " +
-                                        (cleanup.error or cleanup.stderr))
+                    raise ContractError(
+                        "Container cleanup failed: " + (cleanup.error or cleanup.stderr)
+                    )

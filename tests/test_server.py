@@ -54,8 +54,9 @@ class DashboardTests(unittest.TestCase):
 
     def test_review_details_do_not_leak_through_dashboard(self) -> None:
         report = Validation("tf-one", "hash", "a" * 40, True)
-        report.gates[9] = Gate("G10", Status.FAIL, actual="PRIVATE_PATCH_DETAILS",
-                               reason="PRIVATE_TEST_DETAILS")
+        report.gates[9] = Gate(
+            "G10", Status.FAIL, actual="PRIVATE_PATCH_DETAILS", reason="PRIVATE_TEST_DETAILS"
+        )
         write_json(self.root / "runs/r1/tf-one/validation.json", report)
         data = json.dumps(public_state(self.config, {}))
         self.assertNotIn("PRIVATE_PATCH_DETAILS", data)
@@ -71,9 +72,11 @@ class DashboardTests(unittest.TestCase):
 
     def test_environment_probe_does_not_block_evidence_response(self) -> None:
         release = threading.Event()
+
         def probe(_):
             release.wait(timeout=5)
             return {"ready": True, "checks": {}}
+
         service = StateService(self.config, probe)
         try:
             data = service.get()

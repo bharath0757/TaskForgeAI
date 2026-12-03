@@ -14,21 +14,35 @@ from pathlib import Path
 from typing import Any
 
 from taskforge.config import Config
+from taskforge.control import checkpoint
 from taskforge.evidence import read_json, write_json
 from taskforge.execution import run
 from taskforge.models import Bundle, ContractError, Validation, digest
 from taskforge.repository import Repository
 
-
 VERIFIER = '''"""Trusted wrapper: no reward on infrastructure errors or non-assertion failures."""
 import os
+import signal
 import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 out = Path("/logs/verifier")
 out.mkdir(parents=True, exist_ok=True)
+out.chmod(0o700)
+os.chown(out, 0, 0)
+# Only the trusted parent can update verifier files or rewards. Untrusted imports
+# execute as nobody in a separate process, including regression conftest files.
+for root in (Path("/repo"), Path("/tests")):
+    for path in [root, *root.rglob("*")]:
+        if path.is_symlink():
+            raise RuntimeError("Symlinks are forbidden in evaluated files")
+        os.chown(path, 0, 0)
+        path.chmod(0o755 if path.is_dir() else 0o644)
+if Path("/solution").exists():
+    Path("/solution").chmod(0o700)
 reward = out / "reward.txt"
 reward.unlink(missing_ok=True)
 (out / "reward.json").unlink(missing_ok=True)
@@ -36,15 +50,32 @@ os.environ.update(PYTHONPATH="/repo/src", PYTHONDONTWRITEBYTECODE="1",
                   PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTHONHASHSEED="0", HOME="/tmp")
 
 def check(target, name):
-    report = out / (name + ".xml")
-    result = subprocess.run([sys.executable, "-m", "pytest", target, "-q",
+    directory = Path(tempfile.mkdtemp(prefix="taskforge-verifier-"))
+    directory.chmod(0o777)
+    report = directory / (name + ".xml")
+    process = subprocess.Popen([sys.executable, "-m", "pytest", target, "-q",
         "-p", "no:cacheprovider", "--junitxml=" + str(report),
-        "--basetemp=/tmp/pytest-" + name], cwd="/repo", timeout=180, check=False)
-    if result.returncode not in (0, 1) or not report.exists():
+        "--basetemp=" + str(directory / "pytest")], cwd="/repo",
+        user=65534, group=65534, extra_groups=[], start_new_session=True,
+        env={key: os.environ[key] for key in ("PATH", "PYTHONPATH", "PYTHONDONTWRITEBYTECODE",
+             "PYTEST_DISABLE_PLUGIN_AUTOLOAD", "PYTHONHASHSEED", "HOME") if key in os.environ})
+    try:
+        process.wait(timeout=180)
+    finally:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        process.wait()
+    if process.returncode not in (0, 1) or not report.exists():
         raise RuntimeError("pytest did not complete normally")
     if report.is_symlink() or report.stat().st_size > 5_000_000:
         raise RuntimeError("Unsafe JUnit report")
-    cases = list(ET.parse(report).getroot().iter("testcase"))
+    xml = report.read_text()
+    if "<!DOCTYPE" in xml or "<!ENTITY" in xml:
+        raise RuntimeError("Unsafe XML")
+    cases = list(ET.fromstring(xml).iter("testcase"))
+    (out / (name + ".xml")).write_text(xml)
     if not cases or any(c.find("error") is not None or c.find("skipped") is not None for c in cases):
         raise RuntimeError("Empty, errored or skipped test suite")
     failures = [c.find("failure") for c in cases if c.find("failure") is not None]
@@ -53,12 +84,12 @@ def check(target, name):
         executed = {c.get("name", "").split("[", 1)[0] for c in cases}
         if executed != required:
             raise RuntimeError("Required feature tests were not all executed")
-    if result.returncode == 0 and failures:
+    if process.returncode == 0 and failures:
         raise RuntimeError("Inconsistent pytest results")
-    if result.returncode == 1 and (not failures or any(not f.get("message", "").startswith(
+    if process.returncode == 1 and (not failures or any(not f.get("message", "").startswith(
             ("assert ", "AssertionError")) for f in failures)):
         raise RuntimeError("Non-behavioral failure")
-    return result.returncode == 0
+    return process.returncode == 0
 
 regression = check("/tests/regression", "regression")
 if not regression:
@@ -71,12 +102,18 @@ reward.write_text("1.0\\n" if regression and feature else "0.0\\n")
 def instruction(bundle: Bundle) -> str:
     s = bundle.specification
     criteria = "\n".join(f"- {c.id}: {c.behavior}" for c in s.criteria)
-    return (f"# {s.title}\n\n{s.problem}\n\n## Current behavior\n{s.current_behavior}\n\n"
-            f"## Required behavior\n{s.required_behavior}\n\n## Public API\n{s.public_api}\n\n"
-            f"## Acceptance criteria\n{criteria}\n\n## Scope\n" + "\n".join(s.scope) +
-            "\n\n## Non-goals\n" + "\n".join(s.non_goals) + "\n\n## Edge cases\n" +
-            "\n".join(s.edge_cases) + f"\n\n## Error behavior\n{s.error_behavior}\n\n"
-            f"## Compatibility\n{s.compatibility}\n\nThe repository is at /repo.\n")
+    return (
+        f"# {s.title}\n\n{s.problem}\n\n## Current behavior\n{s.current_behavior}\n\n"
+        f"## Required behavior\n{s.required_behavior}\n\n## Public API\n{s.public_api}\n\n"
+        f"## Acceptance criteria\n{criteria}\n\n## Scope\n"
+        + "\n".join(s.scope)
+        + "\n\n## Non-goals\n"
+        + "\n".join(s.non_goals)
+        + "\n\n## Edge cases\n"
+        + "\n".join(s.edge_cases)
+        + f"\n\n## Error behavior\n{s.error_behavior}\n\n"
+        f"## Compatibility\n{s.compatibility}\n\nThe repository is at /repo.\n"
+    )
 
 
 def stage_package(bundle: Bundle, config: Config, repository: Repository, target: Path) -> None:
@@ -114,32 +151,62 @@ cpus = {config.policy.cpus}
 memory_mb = {config.policy.memory_mb}
 storage_mb = 4096
 network_mode = "no-network"
-''', encoding="utf-8", newline="\n")
+''',
+        encoding="utf-8",
+        newline="\n",
+    )
     (target / "environment" / "Dockerfile").write_text(
         f"FROM {config.image}\nUSER root\nCOPY repo /repo\n"
         "RUN chown -R 65534:65534 /repo\nWORKDIR /repo\n"
         "ENV PYTHONPATH=/repo/src PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1\n"
-        "USER 65534:65534\n", encoding="utf-8", newline="\n")
-    (target / "solution" / "reference.patch").write_text(bundle.patch.diff, encoding="utf-8", newline="\n")
+        "USER 65534:65534\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    (target / "environment" / "docker-compose.yaml").write_text(
+        "services:\n  main:\n    cap_drop: [ALL]\n"
+        "    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, KILL]\n"
+        "    security_opt: [no-new-privileges:true]\n"
+        f"    pids_limit: {config.policy.pids}\n"
+        "    tmpfs:\n      - /tmp:rw,nosuid,nodev,size=256m\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    (target / "solution" / "reference.patch").write_text(
+        bundle.patch.diff, encoding="utf-8", newline="\n"
+    )
     (target / "solution" / "solve.sh").write_text(
         "#!/bin/sh\nset -eu\ncd /repo\ngit init --template= -q\ngit apply --check /solution/reference.patch\n"
-        "git apply /solution/reference.patch\n", encoding="utf-8", newline="\n")
-    (target / "tests" / "test_feature.py").write_text(bundle.tests.source, encoding="utf-8", newline="\n")
-    required_tests = sorted({name for names in bundle.tests.traceability.values() for name in names})
+        "git apply /solution/reference.patch\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    (target / "tests" / "test_feature.py").write_text(
+        bundle.tests.source, encoding="utf-8", newline="\n"
+    )
+    required_tests = sorted(
+        {name for names in bundle.tests.traceability.values() for name in names}
+    )
     verifier_source = VERIFIER.replace("__REQUIRED_TESTS__", repr(required_tests))
     (target / "tests" / "verifier.py").write_text(verifier_source, encoding="utf-8", newline="\n")
     (target / "tests" / "test.sh").write_text(
-        "#!/bin/sh\nset -eu\nexec python /tests/verifier.py\n", encoding="utf-8", newline="\n")
+        "#!/bin/sh\nset -eu\nexec python /tests/verifier.py\n", encoding="utf-8", newline="\n"
+    )
 
 
 def parse_trial(value: dict[str, Any], agent: str, expected: float) -> float:
     agent_info = value.get("agent_info")
-    if (not isinstance(agent_info, dict) or not value.get("finished_at")
-            or value.get("exception_info") is not None or agent_info.get("name") != agent):
+    if (
+        not isinstance(agent_info, dict)
+        or not value.get("finished_at")
+        or value.get("exception_info") is not None
+        or agent_info.get("name") != agent
+    ):
         raise ContractError(f"{agent} trial did not complete cleanly")
     steps = value.get("step_results") or []
-    if not isinstance(steps, list) or any(not isinstance(step, dict) or
-            step.get("exception_info") is not None for step in steps):
+    if not isinstance(steps, list) or any(
+        not isinstance(step, dict) or step.get("exception_info") is not None for step in steps
+    ):
         raise ContractError(f"{agent} trial has a step exception")
     verifier = value.get("verifier_result")
     rewards = verifier.get("rewards", {}) if isinstance(verifier, dict) else {}
@@ -150,16 +217,32 @@ def parse_trial(value: dict[str, Any], agent: str, expected: float) -> float:
 
 
 def benchmark(task: Path, output: Path) -> dict[str, Any]:
+    checkpoint()
     version = run(["harbor", "--version"], timeout=20)
     if version.exit_code != 0 or version.stdout.strip() != "0.25.0":
         raise ContractError("Harbor exactly 0.25.0 must be installed and on PATH")
     result: dict[str, Any] = {"version": "0.25.0", "task": str(task.resolve()), "trials": {}}
     output.mkdir(parents=True, exist_ok=True)
     for agent, expected in (("oracle", 1.0), ("nop", 0.0)):
+        checkpoint()
         job = "tf-" + agent + "-" + uuid.uuid4().hex
-        execution = run(["harbor", "run", "--path", str(task.resolve()), "--agent", agent,
-                         "--n-concurrent", "1", "--jobs-dir", str(output.resolve()),
-                         "--job-name", job], timeout=1200)
+        execution = run(
+            [
+                "harbor",
+                "run",
+                "--path",
+                str(task.resolve()),
+                "--agent",
+                agent,
+                "--n-concurrent",
+                "1",
+                "--jobs-dir",
+                str(output.resolve()),
+                "--job-name",
+                job,
+            ],
+            timeout=1200,
+        )
         write_json(output / (job + ".execution.json"), execution)
         if execution.exit_code != 0 or execution.error or execution.timed_out:
             raise ContractError(f"Harbor {agent} job failed; inspect {job}.execution.json")
@@ -189,15 +272,20 @@ def package_digest(root: Path) -> str:
         if not path.is_file():
             raise ContractError("Task packages can contain only ordinary files")
         with path.open("rb") as stream:
-            manifest[path.relative_to(root).as_posix()] = hashlib.file_digest(stream, "sha256").hexdigest()
+            manifest[path.relative_to(root).as_posix()] = hashlib.file_digest(
+                stream, "sha256"
+            ).hexdigest()
     if not manifest:
         raise ContractError("Task package is empty")
     return digest(manifest)
 
 
 def publish_accepted(bundle: Bundle, validation: Validation, staged: Path, target: Path) -> None:
+    checkpoint()
     if bundle.mock or not validation.accepted or validation.artifact_hash != digest(bundle):
-        raise ContractError("Export denied: all mandatory gates must pass for these exact artifacts")
+        raise ContractError(
+            "Export denied: all mandatory gates must pass for these exact artifacts"
+        )
     if validation.baseline != bundle.baseline or validation.candidate_id != bundle.candidate.id:
         raise ContractError("Export denied: validation identity mismatch")
     if package_digest(staged) != validation.package_hash:

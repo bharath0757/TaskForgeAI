@@ -28,3 +28,11 @@ jobs:
         run: python -m pip install .
       - name: Verify installed CLI
         run: taskforge --help
+      - name: Verify optional FastAPI transport
+        run: python -m pip install -r requirements-api.txt
+      - name: Test FastAPI HTTP contract
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p test_asgi.py -v
+      - name: Scan source credential patterns
+        run: python scripts/check_secrets.py
