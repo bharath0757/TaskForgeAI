@@ -20,12 +20,16 @@ Manual Harbor trials again completed Oracle 1.0 and NOP 0.0 at 16:18:31Z and
 At 5ea43bc, fresh core CI passed on Ubuntu/Windows and Python 3.12/3.13.
 Extended CI passed lint, format, strict types, coverage, source security and
 package build. Dependency audit failed: pytest 9.0.2 and Starlette 0.50.0 have
-reported advisories. Proposed pins are pytest 9.0.3, FastAPI 0.137.2 and
-Starlette 1.3.1, including the trusted validation image; these need a fresh
-installation, regression suite and audit before claiming security clearance.
+reported advisories. Updated pins are pytest 9.0.3, FastAPI 0.137.2 and Starlette 1.3.1, including
+the trusted validation image. All seven extended CI jobs now pass at f19dc0e,
+including the dependency audit. The fresh installed-pin local suite passes
+194 tests in 87.33 seconds with 86.19% coverage (2784/3230 statements).
+One pre-existing collection warning remains; no failures, errors or skips.
 The older UI smoke passed its first health check but timed out after saving
 model settings; its five-second assertion raced the five-second polling cycle.
-The assertion remains, with a 15-second bound for the asynchronous refresh.
+That assertion passed on the next CI run, which then reached the same timeout
+on the offline probe. All three asynchronous health-transition assertions now
+allow two polling cycles plus scheduling time (15 seconds); none were removed.
 
 Integrated Studio CI passed locked installation, typecheck, lint, 12 Vitest
 tests, production build, 3 Playwright tests and all 71 recorded browser checks
@@ -42,12 +46,14 @@ with execution disabled and zero accepted tasks. The export in this checkout
 contains the latest terminal runs and manual trial timestamps. Git-triggered
 previews failed because the build root was the repository root; the Vercel
 project is now configured for frontend, Node 22 and build:recorded. A new preview
-must verify that correction. The redeploy connector returned a provider API
-error about an injected public property; production was not changed.
+must verify that correction. The new Git preview confirmed frontend was selected, then rejected the obsolete
+public field in vercel.json. That field is removed; source privacy is configured
+with publicSource=false in the project. Production was not changed. The updated
+three-run recorded export passed 71 local browser checks without violations.
+The latest genuine run 20261203T163106-62de533a is active; it is not an acceptance.
 
 Verdict: demonstrable recorded interface, not a completed benchmark submission.
-Remaining blockers: accepted genuine tasks through every mandatory gate, fresh
-security/dependency verification, corrected browser CI and a verified new preview.
+Remaining blockers: accepted genuine tasks through every mandatory gate, corrected legacy browser CI and a verified new preview.
 The Click baseline remains provisional. Older sections below are historical
 checkpoints and must not override these current results.
 

@@ -4,7 +4,6 @@
   "installCommand": "npm ci --no-fund --no-audit",
   "buildCommand": "npm run build:recorded",
   "outputDirectory": "dist",
-  "public": false,
   "rewrites": [{ "source": "/(overview|pipeline|runs|repository|candidates|gates|mutations|harbor|console|provenance|local-ai)", "destination": "/index.html" }],
   "headers": [
     { "source": "/(.*)", "headers": [

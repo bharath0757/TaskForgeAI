@@ -6,6 +6,9 @@ controls and hostile-input tests; the assert was replaced with an explicit error
 Current scan has zero remaining findings, not zero reviewed rule instances.
 Private schema diagnostics are persisted only in provider history and excluded
 from public events and recorded exports. No sibling-stage feedback was added.
+Rejected discovery payloads are now retained in private rejection files for
+diagnosis. Public APIs continue to return a generic rejection reason only;
+the recorded exporter omits those payloads entirely.
 
 ## Recorded hosting boundary - 3 December 2026
 

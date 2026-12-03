@@ -282,12 +282,12 @@ def main() -> None:
                     with page.expect_response(lambda response: response.url.endswith("/api/local-ai/test")) as tested:
                         page.get_by_role("button", name="Test connection", exact=True).click()
                     assert tested.value.status == 200
-                    expect(page.get_by_text("Ollama is not connected", exact=True)).to_be_visible()
+                    expect(page.get_by_text("Ollama is not connected", exact=True)).to_be_visible(timeout=15000)
                     expect(page.get_by_role("heading", name="Model inventory unavailable", exact=True)).to_be_visible()
                     page.screenshot(path=str(ARTIFACTS / "desktop-local-ai-offline.png"), full_page=True)
                     local_fixture["online"] = True
                     page.get_by_role("button", name="Test connection", exact=True).click()
-                    expect(page.get_by_text("Ready for inference", exact=True)).to_be_visible()
+                    expect(page.get_by_text("Ready for inference", exact=True)).to_be_visible(timeout=15000)
                     page.get_by_role("button", name="Pause updates", exact=True).click()
                     completed.append("Local AI connection test, offline/recovered states and missing-token rejection")
 

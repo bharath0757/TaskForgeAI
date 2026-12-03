@@ -1,5 +1,16 @@
 # TaskForge Studio — Frontend Integration Handoff
 
+## Latest preview verification - 3 December 2026
+
+The current export contains three terminal real runs and zero accepted tasks;
+manual trials remain separate. Its recorded build and all 71 local browser
+checks pass, including 22 dark/light axe audits with zero violations.
+GitHub f19dc0e contains the export. Vercel now selects frontend as the Git build
+root and Node 22; the deprecated public field was removed from vercel.json after
+the preview rejected it. Source privacy stays disabled for publication through
+the project publicSource=false setting. A new preview is required before
+promotion. Production still serves the previously approved recorded snapshot.
+
 ## Approved recorded deployment handoff - 3 December 2026
 
 The owner approved narrow frontend changes for Vercel and then approved unpausing

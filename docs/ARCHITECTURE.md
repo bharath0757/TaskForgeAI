@@ -1,6 +1,8 @@
 # Implementation design
 
-Prompt version taskforge-2 aligns structured Candidate score keys/bounds,
+Prompt version taskforge-3 preserves exact source citation paths when discovery
+context is narrowed and retains rejected candidates in private run artifacts.
+The previous taskforge-2 change aligns structured Candidate score keys/bounds,
 nonempty specification collections and criterion IDs with existing strict
 validators. Failed response diagnostics and hashes stay in private provider
 history; independent stage conversations remain isolated.
