@@ -1,5 +1,31 @@
 # Threat model
 
+## Recorded hosting boundary - 3 December 2026
+
+The hosted site is static and has no mutation API. It cannot invoke the local
+engine. Same-origin CSP excludes public Ollama, Docker and unauthenticated
+generation access. No frontend secrets or cloud inference dependency are used.
+Known SPA routes rewrite to the document; private artifacts and API paths remain
+404. The export includes only allowlisted evidence summaries and source digests,
+never hidden tests, reference solutions, raw logs or model-generated free text.
+Exporter refusal on active/inconsistent records is fail-closed. Source maps are
+disabled for the recorded build. Vercel deployment protection was not weakened.
+
+Verified HTTPS headers include self-only scripts/styles/connections, no framing,
+no form actions, nosniff, no-referrer and disabled camera/microphone/geolocation.
+The published recorded snapshot has zero accepted tasks. Its integrity does not
+prove absent tasks have passed validation.
+
+Fresh security verification: secret-pattern heuristic passed; Bandit 5 low/1 medium
+findings remain reported. Existing DTD/ENTITY and size guards mitigate the XML
+parse surface but do not erase the medium finding. Dependency audit was blocked
+by package-index DNS. Container restrictions have not been freshly runtime-audited
+because Docker is unavailable. Do not claim hostile-code sandbox certification.
+Automated local axe checks and XSS/CSRF/browser assertions passed within their
+tested scope; see ../FINAL_SUBMISSION_REPORT.md.
+
+
+
 ## Boundaries
 
 Repository content, provider responses, Python tests, patches and mutants are untrusted. Operator configuration and TaskForge source are trusted. Generated Python is never executed on the host by TaskForge. Host commands use argument arrays without a shell and exclude provider credentials from their environment.

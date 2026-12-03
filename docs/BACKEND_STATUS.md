@@ -1,5 +1,30 @@
 # Backend status
 
+## Authoritative integration status - 3 December 2026
+
+**Accepted generated tasks: 0. Benchmark submission blocked. Recorded Studio deployed.**
+
+The latest owner Docker check returns HTTP 500 from the Linux engine; no guarded
+generation run started. Existing run 20261203T143842-c9076a84 is cancelled.
+Historical manual Harbor results remain Oracle 1.0/NOP 0.0, excluded from acceptance.
+Existing Gemma structured smoke succeeded in 53.19 seconds (285 prompt/102 output
+tokens); it is not full-context task generation.
+
+Fresh installed-pinned verification supersedes historical compatibility counts:
+174 passed and 55 subtests passed, 36.42 seconds, no failures/errors/skips and one
+collection warning. Coverage 79.21% is below target. Ruff passes; strict mypy fails
+with 35 errors/12 files. Bandit has 5 low/1 medium finding. Secret heuristic passes.
+Dependency audit is DNS-blocked; package build lacks cached setuptools 80.9.0.
+No skipped or unavailable mandatory validation is counted as success.
+
+The standalone recorded deployment is https://taskforge-studio.vercel.app.
+See ../FINAL_SUBMISSION_REPORT.md and fresh-verification.json for complete current
+results. The narrative below is retained as checkpoint history, not current status.
+
+## Historical checkpoint entries
+
+
+
 GB Solutions / TaskForge AI. Branch: `feat/codex-engine`.
 Shared baseline: `4ec36ca670081fc5d0557ead0a8b5a22b02614f1`.
 

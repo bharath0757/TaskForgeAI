@@ -1,0 +1,379 @@
+{
+  "timestamp": "2026-12-03T15:36:34.600Z",
+  "target": "local static build",
+  "checks": [
+    {
+      "name": "Preview document returns 200",
+      "passed": true
+    },
+    {
+      "name": "CSP limits connections to same origin",
+      "passed": true
+    },
+    {
+      "name": "MIME sniffing disabled",
+      "passed": true
+    },
+    {
+      "name": "Generation disabled",
+      "passed": true
+    },
+    {
+      "name": "overview dark: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "pipeline dark: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "runs dark: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "repository dark: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "candidates dark: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "gates dark: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "mutations dark: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "harbor dark: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "console dark: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "provenance dark: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "local-ai dark: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "overview light: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "pipeline light: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "runs light: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "repository light: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "candidates light: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "gates light: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "mutations light: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "harbor light: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "console light: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "provenance light: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "local-ai light: axe has no violations",
+      "passed": true
+    },
+    {
+      "name": "overview: no horizontal page overflow at 1440px",
+      "passed": true
+    },
+    {
+      "name": "pipeline: no horizontal page overflow at 1440px",
+      "passed": true
+    },
+    {
+      "name": "runs: no horizontal page overflow at 1440px",
+      "passed": true
+    },
+    {
+      "name": "repository: no horizontal page overflow at 1440px",
+      "passed": true
+    },
+    {
+      "name": "candidates: no horizontal page overflow at 1440px",
+      "passed": true
+    },
+    {
+      "name": "gates: no horizontal page overflow at 1440px",
+      "passed": true
+    },
+    {
+      "name": "mutations: no horizontal page overflow at 1440px",
+      "passed": true
+    },
+    {
+      "name": "harbor: no horizontal page overflow at 1440px",
+      "passed": true
+    },
+    {
+      "name": "console: no horizontal page overflow at 1440px",
+      "passed": true
+    },
+    {
+      "name": "provenance: no horizontal page overflow at 1440px",
+      "passed": true
+    },
+    {
+      "name": "local-ai: no horizontal page overflow at 1440px",
+      "passed": true
+    },
+    {
+      "name": "overview: no horizontal page overflow at 768px",
+      "passed": true
+    },
+    {
+      "name": "pipeline: no horizontal page overflow at 768px",
+      "passed": true
+    },
+    {
+      "name": "runs: no horizontal page overflow at 768px",
+      "passed": true
+    },
+    {
+      "name": "repository: no horizontal page overflow at 768px",
+      "passed": true
+    },
+    {
+      "name": "candidates: no horizontal page overflow at 768px",
+      "passed": true
+    },
+    {
+      "name": "gates: no horizontal page overflow at 768px",
+      "passed": true
+    },
+    {
+      "name": "mutations: no horizontal page overflow at 768px",
+      "passed": true
+    },
+    {
+      "name": "harbor: no horizontal page overflow at 768px",
+      "passed": true
+    },
+    {
+      "name": "console: no horizontal page overflow at 768px",
+      "passed": true
+    },
+    {
+      "name": "provenance: no horizontal page overflow at 768px",
+      "passed": true
+    },
+    {
+      "name": "local-ai: no horizontal page overflow at 768px",
+      "passed": true
+    },
+    {
+      "name": "overview: no horizontal page overflow at 375px",
+      "passed": true
+    },
+    {
+      "name": "pipeline: no horizontal page overflow at 375px",
+      "passed": true
+    },
+    {
+      "name": "runs: no horizontal page overflow at 375px",
+      "passed": true
+    },
+    {
+      "name": "repository: no horizontal page overflow at 375px",
+      "passed": true
+    },
+    {
+      "name": "candidates: no horizontal page overflow at 375px",
+      "passed": true
+    },
+    {
+      "name": "gates: no horizontal page overflow at 375px",
+      "passed": true
+    },
+    {
+      "name": "mutations: no horizontal page overflow at 375px",
+      "passed": true
+    },
+    {
+      "name": "harbor: no horizontal page overflow at 375px",
+      "passed": true
+    },
+    {
+      "name": "console: no horizontal page overflow at 375px",
+      "passed": true
+    },
+    {
+      "name": "provenance: no horizontal page overflow at 375px",
+      "passed": true
+    },
+    {
+      "name": "local-ai: no horizontal page overflow at 375px",
+      "passed": true
+    },
+    {
+      "name": "Actual manual Oracle reward rendered separately",
+      "passed": true
+    },
+    {
+      "name": "Actual manual NOP reward rendered separately",
+      "passed": true
+    },
+    {
+      "name": "Keyboard palette dismisses",
+      "passed": true
+    },
+    {
+      "name": "SPA path refresh loads assets and snapshot",
+      "passed": true
+    },
+    {
+      "name": "Deployed evidence exactly matches reviewed export",
+      "passed": true
+    },
+    {
+      "name": "Private or unavailable route denied: /api/state",
+      "passed": true
+    },
+    {
+      "name": "Private or unavailable route denied: /api/runs",
+      "passed": true
+    },
+    {
+      "name": "Private or unavailable route denied: /bundle.json",
+      "passed": true
+    },
+    {
+      "name": "Private or unavailable route denied: /solution/solve.sh",
+      "passed": true
+    },
+    {
+      "name": "Private or unavailable route denied: /tests/test_hidden.py",
+      "passed": true
+    },
+    {
+      "name": "No mutations, runtime API requests or external requests",
+      "passed": true
+    },
+    {
+      "name": "No browser console or page errors",
+      "passed": true
+    }
+  ],
+  "violations": [],
+  "errors": [],
+  "requests": [
+    {
+      "path": "/",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/index-BUK1p9pm.js",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/vendor-react-DEtstXzy.js",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/vendor-tanstack-BXmllGBB.js",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/index-C8zQ8L_H.css",
+      "method": "GET"
+    },
+    {
+      "path": "/recorded-evidence.json",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/PipelineStudioView-B7mt5ICe.js",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/vendor-flow-DpOsvlc7.js",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/RepositoryExplorerView-a-I4dGBj.js",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/ExecutionConsoleView-nWNl-HJS.js",
+      "method": "GET"
+    },
+    {
+      "path": "/runs",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/index-BUK1p9pm.js",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/vendor-react-DEtstXzy.js",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/vendor-tanstack-BXmllGBB.js",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/index-C8zQ8L_H.css",
+      "method": "GET"
+    },
+    {
+      "path": "/runs",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/index-BUK1p9pm.js",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/vendor-react-DEtstXzy.js",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/vendor-tanstack-BXmllGBB.js",
+      "method": "GET"
+    },
+    {
+      "path": "/assets/index-C8zQ8L_H.css",
+      "method": "GET"
+    },
+    {
+      "path": "/recorded-evidence.json",
+      "method": "GET"
+    }
+  ],
+  "passed": true
+}

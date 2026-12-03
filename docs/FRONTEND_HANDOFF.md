@@ -1,5 +1,37 @@
 # TaskForge Studio — Frontend Integration Handoff
 
+## Approved recorded deployment handoff - 3 December 2026
+
+The owner approved narrow frontend changes for Vercel and then approved unpausing
+the recorded production site: https://taskforge-studio.vercel.app.
+Code commit `d43ec8bc3804921bc7deff27ad146ab500f6306b` is on
+`integration/submission`. Historical branch/worktree references below describe
+the original frontend handoff; the integration was preserved.
+
+Recorded mode fetches only /recorded-evidence.json, labels its timestamp, blocks
+runtime requests and disables generation/cancellation/settings controls. It shows
+zero accepted tasks, the cancelled run, manual trials separately, source digests
+and Gemma branding. The cancelled pipeline no longer implies completed discovery.
+No redesign was performed. Existing local embedded and split builds remain.
+
+Fresh checks: TypeScript/ESLint pass, Vitest 12/12, three Vite builds pass, original
+Playwright 3/3. Local recorded verification: 71 checks, 22 dark/light axe audits
+over all 11 views, no violations; widths 1440/768/375. Local npm ci was DNS-blocked;
+Vercel independently completed clean npm ci and the recorded build. Deployed
+automated Playwright was DNS-blocked; connected browser smoke inspected all views,
+palette keyboard operation, hash refresh, dark/light and mobile rendering.
+This is not comprehensive accessibility certification.
+
+Frontend deployment root: frontend. Build: npm run build:recorded. Output: dist.
+No secret/frontend API environment variables. vercel.json restricts connections
+to the same origin and keeps private/API paths 404. Source maps are disabled.
+Deployment protection remains enabled; anonymous access is not certified.
+See vercel-deployment-verification.json and ../FINAL_SUBMISSION_REPORT.md.
+
+## Historical frontend integration handoff
+
+
+
 **Project:** TaskForge AI (`TaskForge Studio`)
 **Team:** GB Solutions · **Team Leader:** G Bharath
 **Branch:** `feat/gemini-studio` (branched from `integration-base` commit `4ec36ca670081fc5d0557ead0a8b5a22b02614f1`, ancestor `6aed78b3e005369bfffeb75ac75a9a7a1a4f1808`)

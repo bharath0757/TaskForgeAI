@@ -1,5 +1,33 @@
 # TaskForge AI
 
+## Deployed recorded demo - 3 December 2026
+
+Open **https://taskforge-studio.vercel.app**. This standalone Vite deployment shows
+sanitized genuine evidence, export/execution timestamps, **0 accepted generated
+tasks**, and manual Harbor Oracle 1.0 / NOP 0.0 in a separate section. Generation
+is disabled; the local engine is not exposed publicly. Deployment protection is
+unchanged; authenticated access was verified. The owner approved leaving this
+recorded production site available.
+
+Current code: `d43ec8bc3804921bc7deff27ad146ab500f6306b`, branch
+`integration/submission`. Fresh results: backend **174 passed + 55 subtests**,
+coverage **79.21%**, frontend **12 tests**, Playwright **3 tests**, recorded browser
+**71 checks / 22 axe audits**. Ruff, TypeScript, ESLint and all frontend builds pass.
+Mypy has 35 errors; Bandit reports 5 low/1 medium finding; dependency audit and
+Python package build remain blocked. Docker's latest normal-terminal request
+returns HTTP 500. See [the current report](FINAL_SUBMISSION_REPORT.md).
+
+The original D: checkout is preserved. Changes are in the writable continuation
+documented in [reproducibility instructions](docs/REPRODUCIBILITY.md); synchronize
+that branch before following the original D: startup commands below.
+No additional model download is needed: keep the installed `gemma4:12b`.
+
+For static hosting only, use `frontend` as the deployment root, `npm ci`,
+`npm run build:recorded` and output `dist`. It requires no Python backend.
+Normal `npm run build` still builds the split and embedded local interfaces.
+
+
+
 **GB Solutions · Team leader: G Bharath · Innodata AI Hackathon · Track 1**
 
 Generate. Verify. Package. Repeat.

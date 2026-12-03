@@ -1,5 +1,34 @@
 # Backend handoff
 
+## Current integrated handoff - 3 December 2026
+
+The implementation is already integrated on `integration/submission`; do not
+recreate either merge. Deployed code is
+`d43ec8bc3804921bc7deff27ad146ab500f6306b`. The original ownership descriptions
+below are historical. The owner explicitly authorized narrow frontend edits for
+recorded evidence, offline controls and Gemma branding; existing layouts remain.
+
+Fresh pinned full suite: 174 tests and 55 subtests passed, no skips/errors/failures.
+Ruff 0.14.8 passed; coverage 79.21%; mypy 35 errors in 12 files. Bandit reports
+5 low/1 medium finding. Dependency audit and package build remain blocked.
+Read ../FINAL_SUBMISSION_REPORT.md and fresh-verification.json for scope and limits.
+
+Latest source evidence: cancelled run 20261203T143842-c9076a84, zero attempts and
+zero accepted tasks. The stale inference file is not a live request. The latest
+owner retry stopped at Docker HTTP 500. The helper now validates Docker server
+output before other preparation and exposes a configurable provisional Baseline.
+No new generation, mutants or generated Harbor success is claimed.
+
+The deployment at https://taskforge-studio.vercel.app has no execution API.
+`scripts/export_recorded.py` consumes completed evidence, uses a conservative
+public allowlist and refuses active/inconsistent accepted records. Private bundles,
+solutions, hidden tests and raw logs remain local. Use the reproducibility guide
+to synchronize this session's writable continuation back to the original checkout.
+
+## Historical backend handoff
+
+
+
 Team: GB Solutions. Leader: G Bharath. Product: TaskForge AI.
 
 Backend branch `feat/codex-engine`, worktree `D:/workspace/taskforge-engine`.

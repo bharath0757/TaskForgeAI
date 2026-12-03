@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-03T15:43:51.257Z",
+  "target": "https://taskforge-studio.vercel.app",
+  "checks": [
+    {
+      "name": "Deployed origin uses HTTPS",
+      "passed": true
+    }
+  ],
+  "violations": [],
+  "errors": [],
+  "requests": [
+    {
+      "path": "/",
+      "method": "GET"
+    }
+  ],
+  "passed": false,
+  "failure": "page.goto: net::ERR_NAME_NOT_RESOLVED at https://taskforge-studio.vercel.app/\nCall log:\n\u001b[2m  - navigating to \"https://taskforge-studio.vercel.app/\", waiting until \"load\"\u001b[22m\n"
+}

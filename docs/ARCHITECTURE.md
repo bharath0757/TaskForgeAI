@@ -1,5 +1,28 @@
 # Implementation design
 
+## Hosted recorded mode
+
+The local architecture below is preserved. The Vercel site is a separate static
+Vite build from frontend with no Python functions or execution proxy. A trusted
+offline exporter reads local evidence and emits a small allowlisted JSON snapshot.
+The browser reads it from the same origin, displays export/run timestamps and
+never probes the user's localhost. Runtime actions are disabled in recorded mode.
+
+The exporter rejects active runs and inconsistent acceptance. Accepted records
+must have all G01-G12 passes, 3-5 valid mutants, completed Oracle/NOP results and
+matching package integrity. Manual fixtures are exported only as explicitly
+separate historical trials. It omits generated free text, tests, solutions,
+filesystem paths and raw logs. Source hashes support comparison to retained
+private local evidence; they are provenance references, not an independent
+attestation. Current exported accepted count is zero.
+
+Local scripts and default builds remain unchanged in architecture. The live
+helper now validates Docker server output before setup and accepts a configurable
+provisional baseline. Source deployment commit:
+d43ec8bc3804921bc7deff27ad146ab500f6306b.
+
+
+
 The application has a local backend process, filesystem evidence, a provider
 protocol and a restricted Docker sandbox. No external database or queue service
 is required. TaskForge Studio is the React client, served as an embedded bundle

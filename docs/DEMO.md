@@ -1,5 +1,22 @@
 # Five-minute demonstration
 
+## Available recorded demonstration
+
+Open https://taskforge-studio.vercel.app. Explain that it is a genuine recorded
+snapshot with execution offline. Show zero accepted tasks and the export timestamp,
+then the cancelled generation run. Show Quality gates and Mutation testing as
+unexecuted, and Harbor evaluations with the manual Oracle 1.0/NOP 0.0 clearly
+separated from generated tasks. Open Provenance for source digests and Local AI
+for the selected local Gemma model. Show dark/light mode and keyboard navigation.
+
+Generation controls are intentionally disabled on the hosted site. No accepted
+generated task or package exists to demonstrate. The owner approved keeping this
+recorded production site available. Deployment protection is retained; arrange
+authorized access for reviewers if required, without publishing credentials.
+Use the local workflow below only when Docker's server check succeeds.
+
+
+
 Current integrated checkpoint: use `D:/workspace/taskforge-submission` on
 `integration/submission`. Start `taskforge serve --port 8765` and open the
 same-origin Studio. Its New run dialog calls the actual backend; unavailable

@@ -1,5 +1,72 @@
 # Reproducing a run
 
+## Current continuation and deployment
+
+Deployed implementation commit: d43ec8bc3804921bc7deff27ad146ab500f6306b.
+Branch: integration/submission. The original D:/workspace/taskforge-submission
+was preserved at 0895d6b8a062d9de6fba261595c0656e641f2571.
+The writable continuation is:
+C:/Users/BHARATH/Documents/Codex/2026-12-03/new-chat-2/taskforge-submission.
+
+To transfer committed changes in normal PowerShell without overwriting work:
+
+```powershell
+Set-Location D:\workspace\taskforge-submission
+git status --short
+# Stop if this checkout contains uncommitted changes; preserve them first.
+git fetch 'C:/Users/BHARATH/Documents/Codex/2026-12-03/new-chat-2/taskforge-submission' integration/submission
+if ($LASTEXITCODE -eq 0) { git merge --ff-only FETCH_HEAD }
+# Review the branch before a normal push; never force-push.
+git rev-parse HEAD
+```
+
+The fast-forward merge refuses diverged history. Do not reset the original tree.
+No merge into main is authorized.
+
+Use the installed local Gemma model; no new model download is necessary. Once
+Docker Desktop's Linux engine is healthy, the smallest continuation command is:
+
+```powershell
+docker info
+if ($LASTEXITCODE -eq 0) { .\scripts\run-live.ps1 -Count 1 -CandidateBudget 3 }
+```
+
+The helper's default baseline is provisional
+b2e30a175449cfda909ee4fbf4a29a6a071cad53; override with -Baseline only after selecting
+the intended full SHA. Every mandatory gate must actually execute and pass.
+Do not turn infrastructure failures, skipped checks or malformed mutants into
+successful task evidence. Keep original full-regression outcomes, upstream
+skips/expected failures, private artifacts and complete Harbor trial records.
+
+To refresh recorded hosting after a terminal run, from the project root:
+
+```powershell
+$env:PYTHONPATH = 'src'
+python scripts/export_recorded.py --source .
+Set-Location frontend
+npm ci
+npm run build:recorded
+Set-Location ..
+node scripts/verify-recorded.cjs
+```
+
+Use Python 3.12+ with project dependencies installed. Playwright browser binaries
+must be installed in an approved environment. The exporter refuses active or
+inconsistent evidence. Review the sanitized JSON before uploading. Vercel root
+is frontend, framework Vite, install npm ci, build npm run build:recorded, output
+dist. Do not upload the backend, jobs, private evidence or task packages.
+Request and verify a preview before future production changes. No source secrets
+belong in frontend environment variables.
+
+Fresh pinned backend verification used the installed D: .venv interpreter with
+PYTHONDONTWRITEBYTECODE=1, DO_NOT_TRACK=1, OTEL_SDK_DISABLED=true and
+HF_HUB_DISABLE_TELEMETRY=1. Unapproved telemetry stayed blocked. Run the full
+pytest suite with --cov=taskforge, Ruff check/format, strict mypy, Bandit,
+scripts/check_secrets.py, pip-audit and python -m build. See the final report
+for failures and unavailable checks; do not reuse historical results as fresh.
+
+
+
 Use the exact TaskForge commit, a Python 3.12+ environment, a separate Click clone, a verified full Click commit SHA, and an immutable validation image ID. The organizer-approved SHA is still unknown; a developer-selected SHA must remain labeled provisional.
 
 1. Run `uv sync --locked` for the core. The pinned build dependency must be available from the package index or cache.

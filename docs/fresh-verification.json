@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-03",
+  "branch": "integration/submission",
+  "implementation_commit": "d43ec8bc3804921bc7deff27ad146ab500f6306b",
+  "backend": {
+    "environment": "Installed pinned dependencies in original .venv, source from writable continuation",
+    "pytest": {
+      "passed": 174,
+      "subtests_passed": 55,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "warnings": 1,
+      "seconds": 36.42
+    },
+    "coverage": {
+      "percent": 79.21225382932167,
+      "covered_statements": 2534,
+      "total_statements": 3199,
+      "target_percent": 85,
+      "target_met": false
+    },
+    "ruff": {
+      "version": "0.14.8",
+      "lint": "passed",
+      "format": "passed"
+    },
+    "mypy": {
+      "version": "1.19.0",
+      "status": "failed",
+      "errors": 35,
+      "files": 12
+    },
+    "bandit": {
+      "version": "1.9.2",
+      "low": 5,
+      "medium": 1,
+      "high": 0
+    },
+    "secret_scan": "heuristic passed",
+    "dependency_audit": "blocked by package-index DNS",
+    "package_build": "blocked; setuptools 80.9.0 absent offline"
+  },
+  "frontend": {
+    "typecheck": "passed",
+    "eslint": "passed",
+    "vitest": {
+      "passed": 12,
+      "files": 3
+    },
+    "builds": [
+      "split passed",
+      "embedded passed",
+      "recorded passed"
+    ],
+    "local_clean_install": "registry DNS blocked; reused installed dependencies",
+    "vercel_clean_install": "passed; 346 packages"
+  },
+  "browser": {
+    "original_playwright": {
+      "passed": 3,
+      "seconds": 12.5
+    },
+    "recorded_local": {
+      "checks": 71,
+      "axe_audits": 22,
+      "views": 11,
+      "violations": 0,
+      "errors": 0,
+      "widths": [
+        1440,
+        768,
+        375
+      ]
+    },
+    "deployed_automated": "DNS blocked",
+    "deployed_connected": "smoke passed; see vercel-deployment-verification.json"
+  },
+  "runtime": {
+    "accepted_generated_tasks": 0,
+    "docker": "normal owner terminal HTTP 500; restricted session denied",
+    "generated_harbor": "none",
+    "manual_harbor": {
+      "oracle": 1,
+      "nop": 0
+    },
+    "ollama": "existing structured verification succeeded; no new full generation completed"
+  }
+}
