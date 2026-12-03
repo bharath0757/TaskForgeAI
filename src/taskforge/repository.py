@@ -23,8 +23,18 @@ class Repository:
         self.baseline = baseline
 
     def git(self, *args: str) -> str:
-        result = run(["git", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
-                      "-C", str(self.path), *args])
+        result = run(
+            [
+                "git",
+                "-c",
+                "core.hooksPath=/dev/null",
+                "-c",
+                "core.fsmonitor=false",
+                "-C",
+                str(self.path),
+                *args,
+            ]
+        )
         if result.exit_code != 0 or result.timed_out or result.error:
             raise ContractError("Git operation failed: " + (result.error or result.stderr))
         return result.stdout
@@ -68,7 +78,9 @@ class Repository:
                     raise ContractError("Repository snapshot exceeds 100 MB")
                 entries = [info.filename for info in zipped.infolist() if not info.is_dir()]
                 if set(entries) != files or len(set(entries)) != len(entries):
-                    raise ContractError("Git archive omitted or duplicated baseline files; export-ignore attributes are unsupported")
+                    raise ContractError(
+                        "Git archive omitted or duplicated baseline files; export-ignore attributes are unsupported"
+                    )
                 for info in zipped.infolist():
                     if info.is_dir():
                         continue
@@ -78,8 +90,13 @@ class Repository:
                     path.parent.mkdir(parents=True, exist_ok=True)
                     content = zipped.read(info)
                     git_object = b"blob " + str(len(content)).encode("ascii") + b"\0" + content
-                    if hashlib.sha1(git_object, usedforsecurity=False).hexdigest() != blob_ids[info.filename]:
-                        raise ContractError("Git archive changed baseline bytes; export-subst attributes are unsupported")
+                    if (
+                        hashlib.sha1(git_object, usedforsecurity=False).hexdigest()
+                        != blob_ids[info.filename]
+                    ):
+                        raise ContractError(
+                            "Git archive changed baseline bytes; export-subst attributes are unsupported"
+                        )
                     path.write_bytes(content)
 
 
@@ -99,29 +116,50 @@ def analyze(repository: Repository, source_dir: str) -> dict[str, Any]:
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                     if node.name.startswith("_"):
                         continue
-                    symbols.append({"name": node.name, "file": filename, "line": node.lineno,
-                                    "kind": type(node).__name__,
-                                    "signature": ast.unparse(node.args) if hasattr(node, "args")
-                                    else "class",
-                                    "docstring": ast.get_docstring(node) or ""})
+                    symbols.append(
+                        {
+                            "name": node.name,
+                            "file": filename,
+                            "line": node.lineno,
+                            "kind": type(node).__name__,
+                            "signature": ast.unparse(node.args)
+                            if hasattr(node, "args")
+                            else "class",
+                            "docstring": ast.get_docstring(node) or "",
+                        }
+                    )
                     if isinstance(node, ast.ClassDef):
                         for member in node.body:
                             if isinstance(member, ast.FunctionDef) and (
-                                    not member.name.startswith("_") or member.name == "__init__"):
-                                symbols.append({"name": f"{node.name}.{member.name}",
-                                                "file": filename, "line": member.lineno,
-                                                "kind": "method",
-                                                "signature": ast.unparse(member.args),
-                                                "docstring": ast.get_docstring(member) or ""})
+                                not member.name.startswith("_") or member.name == "__init__"
+                            ):
+                                symbols.append(
+                                    {
+                                        "name": f"{node.name}.{member.name}",
+                                        "file": filename,
+                                        "line": member.lineno,
+                                        "kind": "method",
+                                        "signature": ast.unparse(member.args),
+                                        "docstring": ast.get_docstring(member) or "",
+                                    }
+                                )
     if not symbols:
         raise ContractError("No public Python APIs found in the configured source directory")
     documents = [f for f in files if f.startswith("docs/") and f.endswith((".md", ".rst"))]
     tests = [f for f in files if f.startswith("tests/") and f.endswith(".py")]
-    return {"baseline": repository.baseline, "files": files, "symbols": symbols,
-            "documents": documents, "tests": tests, "source_hash": digest(context)}
+    return {
+        "baseline": repository.baseline,
+        "files": files,
+        "symbols": symbols,
+        "documents": documents,
+        "tests": tests,
+        "source_hash": digest(context),
+    }
 
 
-def relevant_context(repository: Repository, evidence: list[str], index: dict[str, Any]) -> dict[str, Any]:
+def relevant_context(
+    repository: Repository, evidence: list[str], index: dict[str, Any]
+) -> dict[str, Any]:
     selected: dict[str, str] = {}
     total = 0
     for filename in dict.fromkeys(evidence):
@@ -132,6 +170,9 @@ def relevant_context(repository: Repository, evidence: list[str], index: dict[st
         if total > 180_000:
             raise ContractError("Candidate context exceeds 180,000 characters; narrow its scope")
         selected[filename] = source
-    return {"baseline": repository.baseline, "files": selected,
-            "public_api": [s for s in index["symbols"] if s["file"] in selected],
-            "testing_conventions": "pytest; click.testing.CliRunner; observable public behavior"}
+    return {
+        "baseline": repository.baseline,
+        "files": selected,
+        "public_api": [s for s in index["symbols"] if s["file"] in selected],
+        "testing_conventions": "pytest; click.testing.CliRunner; observable public behavior",
+    }

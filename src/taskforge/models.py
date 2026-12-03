@@ -136,8 +136,9 @@ class Candidate:
 
     @property
     def score(self) -> float:
-        weights = dict(testability=.30, usefulness=.25, feasibility=.20, compatibility=.15,
-                       diversity=.10)
+        weights = dict(
+            testability=0.30, usefulness=0.25, feasibility=0.20, compatibility=0.15, diversity=0.10
+        )
         return sum(self.scores[k] * weight for k, weight in weights.items())
 
 
@@ -157,8 +158,16 @@ class Specification:
     complexity: str
 
     def __post_init__(self) -> None:
-        for name in ("title", "problem", "current_behavior", "required_behavior", "public_api",
-                     "error_behavior", "compatibility", "complexity"):
+        for name in (
+            "title",
+            "problem",
+            "current_behavior",
+            "required_behavior",
+            "public_api",
+            "error_behavior",
+            "compatibility",
+            "complexity",
+        ):
             nonempty(getattr(self, name), name)
         if not self.criteria or len({c.id for c in self.criteria}) != len(self.criteria):
             raise ContractError("Acceptance criteria must be nonempty and uniquely identified")
@@ -217,7 +226,7 @@ class Bundle:
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[0-9a-f]{40}", self.baseline):
             raise ContractError("Bundle baseline must be a full lowercase Git SHA")
-        if self.provider not in ("mock", "http"):
+        if self.provider not in ("mock", "http", "ollama"):
             raise ContractError("Bundle provider is not supported")
         if self.provider == "mock" and not self.mock:
             raise ContractError("Mock provider artifacts must be labeled mock")
@@ -266,24 +275,38 @@ class Validation:
 
     @property
     def accepted(self) -> bool:
-        return (not self.mock and len(self.gates) == len(MANDATORY_GATES)
-                and {g.name for g in self.gates} == set(MANDATORY_GATES)
-                and all(g.status is Status.PASS for g in self.gates)
-                and 3 <= self.mutation_total <= 5
-                and self.mutation_killed == self.mutation_total
-                and type(self.oracle_reward) in (int, float) and self.oracle_reward == 1.0
-                and type(self.nop_reward) in (int, float) and self.nop_reward == 0.0
-                and bool(re.fullmatch(r"sha256:[0-9a-f]{64}", self.image_id or ""))
-                and bool(re.fullmatch(r"[0-9a-f]{64}", self.artifact_hash))
-                and bool(re.fullmatch(r"[0-9a-f]{64}", self.package_hash or "")))
+        return (
+            not self.mock
+            and len(self.gates) == len(MANDATORY_GATES)
+            and {g.name for g in self.gates} == set(MANDATORY_GATES)
+            and all(g.status is Status.PASS for g in self.gates)
+            and 3 <= self.mutation_total <= 5
+            and self.mutation_killed == self.mutation_total
+            and type(self.oracle_reward) in (int, float)
+            and self.oracle_reward == 1.0
+            and type(self.nop_reward) in (int, float)
+            and self.nop_reward == 0.0
+            and bool(re.fullmatch(r"sha256:[0-9a-f]{64}", self.image_id or ""))
+            and bool(re.fullmatch(r"[0-9a-f]{64}", self.artifact_hash))
+            and bool(re.fullmatch(r"[0-9a-f]{64}", self.package_hash or ""))
+        )
 
     @property
     def mutation_score(self) -> float | None:
         return self.mutation_killed / self.mutation_total if self.mutation_total else None
 
-    def set_gate(self, name: str, status: Status, expected: str, actual: str,
-                 reason: str | None = None, duration: float = 0.0,
-                 exit_code: int | None = None, logs: list[str] | None = None) -> None:
+    def set_gate(
+        self,
+        name: str,
+        status: Status,
+        expected: str,
+        actual: str,
+        reason: str | None = None,
+        duration: float = 0.0,
+        exit_code: int | None = None,
+        logs: list[str] | None = None,
+    ) -> None:
         index = MANDATORY_GATES.index(name)
-        self.gates[index] = Gate(name, status, expected, actual, duration, reason, exit_code,
-                                 logs or [])
+        self.gates[index] = Gate(
+            name, status, expected, actual, duration, reason, exit_code, logs or []
+        )

@@ -1,4 +1,5 @@
 """Telemetry privacy and actual-usage accounting."""
+
 import json
 import tempfile
 import unittest
@@ -13,10 +14,17 @@ class InferenceTests(unittest.TestCase):
             sink = InferenceTelemetry(Path(root), "local-model")
             sink({"event": "started", "request_id": "one", "stage": "tests"})
             self.assertIsNone(sink.state["completion_tokens"])
-            event = {"event": "completed", "request_id": "one", "stage": "tests",
-                     "prompt_tokens": 12, "completion_tokens": 3, "duration_seconds": 2,
-                     "tokens_per_second": 1.5, "content": "PRIVATE SOLUTION",
-                     "prompt": "PRIVATE PROMPT"}
+            event = {
+                "event": "completed",
+                "request_id": "one",
+                "stage": "tests",
+                "prompt_tokens": 12,
+                "completion_tokens": 3,
+                "duration_seconds": 2,
+                "tokens_per_second": 1.5,
+                "content": "PRIVATE SOLUTION",
+                "prompt": "PRIVATE PROMPT",
+            }
             sink(event)
             sink(event)
             value = json.loads(sink.path.read_text())

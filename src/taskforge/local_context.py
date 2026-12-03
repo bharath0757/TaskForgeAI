@@ -1,15 +1,25 @@
 """Stage schemas and bounded local-model prompts; immutable required artifacts are never trimmed."""
+
 from __future__ import annotations
 
-import copy
 import ast
+import copy
 import dataclasses
 import json
 import re
 from typing import Any, get_args, get_origin, get_type_hints
 
-from taskforge.models import Candidate, ContractError, FeatureTests, Mutant, Patch, Review, Specification, jsonable, parse
-
+from taskforge.models import (
+    Candidate,
+    ContractError,
+    FeatureTests,
+    Mutant,
+    Patch,
+    Review,
+    Specification,
+    jsonable,
+    parse,
+)
 
 STAGES = {"specification": Specification, "tests": FeatureTests, "patch": Patch, "review": Review}
 
@@ -17,7 +27,12 @@ STAGES = {"specification": Specification, "tests": FeatureTests, "patch": Patch,
 def schema_for(kind: Any) -> dict[str, Any]:
     if dataclasses.is_dataclass(kind):
         properties = {key: schema_for(value) for key, value in get_type_hints(kind).items()}
-        return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+        return {
+            "type": "object",
+            "properties": properties,
+            "required": list(properties),
+            "additionalProperties": False,
+        }
     origin, args = get_origin(kind), get_args(kind)
     if origin is list:
         return {"type": "array", "items": schema_for(args[0])}
@@ -31,8 +46,12 @@ def stage_schema(stage: str) -> dict[str, Any]:
         return schema_for(STAGES[stage])
     if stage in ("discovery", "mutants"):
         key, cls = ("candidates", Candidate) if stage == "discovery" else ("mutants", Mutant)
-        return {"type": "object", "properties": {key: {"type": "array", "items": schema_for(cls)}},
-                "required": [key], "additionalProperties": False}
+        return {
+            "type": "object",
+            "properties": {key: {"type": "array", "items": schema_for(cls)}},
+            "required": [key],
+            "additionalProperties": False,
+        }
     raise ContractError("Unsupported Ollama generation stage")
 
 
@@ -68,10 +87,17 @@ def focused_source(source: str, limit: int, query: str, symbols: list[dict[str, 
                 if isinstance(node, ast.ClassDef):
                     for child in node.body:
                         if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                            choices.append((score + (10 if child.name.lower() in words else 0),
-                                            child.lineno - 1, child.end_lineno or child.lineno))
+                            choices.append(
+                                (
+                                    score + (10 if child.name.lower() in words else 0),
+                                    child.lineno - 1,
+                                    child.end_lineno or child.lineno,
+                                )
+                            )
                 else:
-                    snippet = "".join(lines[node.lineno - 1:min(node.lineno + 8, len(lines))]).lower()
+                    snippet = "".join(
+                        lines[node.lineno - 1 : min(node.lineno + 8, len(lines))]
+                    ).lower()
                     score += sum(word in snippet for word in words)
                     choices.append((score, node.lineno - 1, node.end_lineno or node.lineno))
     except SyntaxError:
@@ -101,26 +127,36 @@ def focused_source(source: str, limit: int, query: str, symbols: list[dict[str, 
             kept.add(index)
             size += len(lines[index])
     if not kept:
-        return source[:max(0, limit - 100)] + "\n# [TaskForge: source excerpt truncated]\n"
+        return source[: max(0, limit - 100)] + "\n# [TaskForge: source excerpt truncated]\n"
     output = []
     previous = -2
     for index in sorted(kept):
         if index != previous + 1:
-            output.append(f"\n# [TaskForge: source excerpt at original line {index + 1}; surrounding context omitted]\n")
+            output.append(
+                f"\n# [TaskForge: source excerpt at original line {index + 1}; surrounding context omitted]\n"
+            )
         output.append(lines[index])
         previous = index
     return "".join(output)[:limit] + "\n# [TaskForge: source excerpt; not the complete file]\n"
 
 
-def fit_context(stage: str, payload: dict[str, Any], system: str, schema: dict[str, Any],
-                context_window: int, output_tokens: int) -> tuple[dict[str, Any], dict[str, Any]]:
+def fit_context(
+    stage: str,
+    payload: dict[str, Any],
+    system: str,
+    schema: dict[str, Any],
+    context_window: int,
+    output_tokens: int,
+) -> tuple[dict[str, Any], dict[str, Any]]:
     data = copy.deepcopy(jsonable(payload))
     budget = context_window - output_tokens - 1024
     if budget <= 0:
         raise ContractError("Context budget cannot reserve output tokens")
     fixed = {key: value for key, value in data.items() if key not in ("context", "index")}
     if estimated_tokens([system, schema, fixed]) > budget:
-        raise ContractError("Required specification or stage artifacts exceed the context budget; increase context or narrow the task")
+        raise ContractError(
+            "Required specification or stage artifacts exceed the context budget; increase context or narrow the task"
+        )
     before = estimated_tokens([system, schema, data])
     removals: list[str] = []
     if before > budget and isinstance(data.get("context"), dict):
@@ -137,14 +173,25 @@ def fit_context(stage: str, payload: dict[str, Any], system: str, schema: dict[s
         files = context.get("files")
         if isinstance(files, dict):
             originals = dict(files)
-            query = json.dumps({key: value for key, value in fixed.items() if key in ("specification", "candidate", "instruction")})
+            query = json.dumps(
+                {
+                    key: value
+                    for key, value in fixed.items()
+                    if key in ("specification", "candidate", "instruction")
+                }
+            )
             api = context.get("public_api", [])
             for limit in (12000, 6000, 3000, 1200):
                 if estimated_tokens([system, schema, data]) <= budget:
                     break
                 for name, source in originals.items():
                     if isinstance(source, str) and len(source) > limit:
-                        files[name] = focused_source(source, limit, query, [s for s in api if isinstance(s, dict) and s.get("file") == name])
+                        files[name] = focused_source(
+                            source,
+                            limit,
+                            query,
+                            [s for s in api if isinstance(s, dict) and s.get("file") == name],
+                        )
                 removals.append(f"context.files focused to {limit} character excerpts")
     if isinstance(data.get("index"), dict) and estimated_tokens([system, schema, data]) > budget:
         index = data["index"]
@@ -160,7 +207,14 @@ def fit_context(stage: str, payload: dict[str, Any], system: str, schema: dict[s
         removals.append("index narrowed to fitting public API symbols")
     after = estimated_tokens([system, schema, data])
     if after > budget:
-        raise ContractError("Repository context cannot fit without dropping required artifacts; narrow the task")
-    return data, {"estimated_prompt_tokens": after, "original_estimated_prompt_tokens": before,
-                  "context_window": context_window, "reserved_output_tokens": output_tokens,
-                  "omissions": removals, "estimate_method": "utf8_byte_upper_bound_plus_1024_template_reserve"}
+        raise ContractError(
+            "Repository context cannot fit without dropping required artifacts; narrow the task"
+        )
+    return data, {
+        "estimated_prompt_tokens": after,
+        "original_estimated_prompt_tokens": before,
+        "context_window": context_window,
+        "reserved_output_tokens": output_tokens,
+        "omissions": removals,
+        "estimate_method": "utf8_byte_upper_bound_plus_1024_template_reserve",
+    }

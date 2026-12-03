@@ -1,5 +1,21 @@
 # TaskForge AI API 1.0.0
 
+Implementation update: Studio compatibility aliases are now implemented for
+`/api/runs`, `/api/runs/{run_id}`, cancellation and SSE. POST `/api/runs` accepts
+the frontend's full `StudioRunRequest`: repository_url, baseline and model must
+match the trusted saved configuration; requested_tasks is 1..20, candidate_budget
+is requested_tasks..60, max_repairs is 0..5, validation_workers must be 1, and
+dry_run is boolean. These fields cannot select an arbitrary checkout or image.
+Compatibility errors use the legacy string error shape.
+
+GET `/api/repository` returns recorded analysis only when its baseline matches.
+GET `/api/logs?run_id=...` returns `{entries}` containing sanitized real events.
+GET `/api/tasks/{candidate_id}/artifacts` returns available, candidate_id,
+visibility_restricted, restriction_note and provenance; accepted tasks may also
+include instruction_md. Tests and patches remain private. Candidate lookups use
+the newest matching run. Studio SSE uses default message events for EventSource
+onmessage; v1 keeps named event types. Both carry the same durable event IDs.
+
 GB Solutions / G Bharath. Development origin: `http://127.0.0.1:8765`.
 This contract is additive. `/api/state`, `/api/local-ai`, POST
 `/api/local-ai/settings` and POST `/api/local-ai/test` retain their current shapes.

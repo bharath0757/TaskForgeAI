@@ -1,0 +1,154 @@
+{
+  "checked_at": "2026-12-03T13:24:06.333974+00:00",
+  "scope": "Actual local commands and prerequisite checks; no simulated live success",
+  "prerequisites": {
+    "team": "GB Solutions",
+    "ready": false,
+    "checks": {
+      "python": {
+        "ok": true,
+        "version": "3.13.7"
+      },
+      "baseline": {
+        "ok": false,
+        "status": "provisional",
+        "resolved_locally": false,
+        "detail": "Pinned commit is unavailable in the configured Click checkout"
+      },
+      "provider": {
+        "ok": false,
+        "mode": "ollama",
+        "local_ai": {
+          "backend": "ollama",
+          "endpoint": "http://127.0.0.1:11434",
+          "reachable": false,
+          "ready": false,
+          "version": null,
+          "selected_model": {
+            "name": "qwen2.5-coder:7b",
+            "installed": false,
+            "loaded": false,
+            "size_bytes": null,
+            "digest": null,
+            "details": {}
+          },
+          "installed_models": [],
+          "active_models": [],
+          "hardware": {
+            "detected": true,
+            "ram_total_bytes": 16825995264,
+            "ram_available_bytes": 5736411136,
+            "gpus": [
+              {
+                "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+                "memory_total_bytes": 6439305216,
+                "memory_free_bytes": 6207569920
+              }
+            ],
+            "recommendation": "Available RAM is below 6 GiB. Start with a smaller quantized local model and concurrency 1, or close other applications; successful loading is not guaranteed."
+          },
+          "errors": [
+            {
+              "code": "timeout",
+              "message": "Ollama request timed out; local model loading or inference may require a longer timeout"
+            }
+          ],
+          "checked_at": "2026-12-03T13:24:01.872007+00:00"
+        }
+      },
+      "image": {
+        "ok": false
+      },
+      "git": {
+        "ok": true,
+        "detail": "git version 2.51.1.windows.1"
+      },
+      "docker": {
+        "ok": false,
+        "detail": "failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified."
+      },
+      "harbor": {
+        "ok": false,
+        "detail": "[WinError 2] The system cannot find the file specified"
+      },
+      "uv": {
+        "ok": true,
+        "detail": "uv 0.13.12 (093e301bd 2026-12-01 x86_64-pc-windows-msvc)"
+      }
+    }
+  },
+  "executions": [
+    {
+      "command": [
+        "wsl",
+        "--list",
+        "--verbose"
+      ],
+      "exit_code": 4294967295,
+      "stdout": "A\u0000c\u0000c\u0000e\u0000s\u0000s\u0000 \u0000i\u0000s\u0000 \u0000d\u0000e\u0000n\u0000i\u0000e\u0000d\u0000.\u0000 \u0000\r\u0000\n\u0000E\u0000r\u0000r\u0000o\u0000r\u0000 \u0000c\u0000o\u0000d\u0000e\u0000:\u0000 \u0000W\u0000s\u0000l\u0000/\u0000E\u0000_\u0000A\u0000C\u0000C\u0000E\u0000S\u0000S\u0000D\u0000E\u0000N\u0000I\u0000E\u0000D\u0000\r\u0000\n\u0000",
+      "stderr": "",
+      "duration": 0.05403299999989031,
+      "timed_out": false,
+      "error": null
+    },
+    {
+      "command": [
+        "node",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "v24.19.0\r\n",
+      "stderr": "",
+      "duration": 0.033747900000207665,
+      "timed_out": false,
+      "error": null
+    },
+    {
+      "command": [
+        "npm.cmd",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "11.17.0\n",
+      "stderr": "",
+      "duration": 0.4838459000000057,
+      "timed_out": false,
+      "error": null
+    },
+    {
+      "command": [
+        "git",
+        "ls-remote",
+        "https://github.com/pallets/click.git",
+        "HEAD"
+      ],
+      "exit_code": 128,
+      "stdout": "",
+      "stderr": "fatal: unable to access 'https://github.com/pallets/click.git/': Could not resolve host: github.com\n",
+      "duration": 0.1522863000000143,
+      "timed_out": false,
+      "error": null
+    }
+  ],
+  "generation_attempt": {
+    "command": [
+      "C:\\Users\\BHARATH\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+      "-m",
+      "taskforge",
+      "generate",
+      "--config",
+      "D:\\workspace\\taskforge-engine\\configs\\click.toml",
+      "--count",
+      "1",
+      "--json"
+    ],
+    "exit_code": 2,
+    "stdout": "",
+    "stderr": "{\"error\": \"Git operation failed: fatal: cannot change to 'D:\\\\workspace\\\\click': No such file or directory\\n\", \"status\": \"blocked_or_invalid\"}\r\n",
+    "duration": 0.33004689999984294,
+    "timed_out": false,
+    "error": null
+  },
+  "accepted_generated_tasks": 0,
+  "harbor_trials_in_this_verification": 0
+}

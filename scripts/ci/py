@@ -1,0 +1,8 @@
+#!/bin/sh
+# Gemini's frontend CSP smoke uses the Windows Python launcher syntax.
+# CI selects Python 3.13 first; this shim preserves that test unchanged on Linux.
+set -eu
+if [ "${1:-}" = "-3.13" ]; then
+    shift
+fi
+exec python "$@"

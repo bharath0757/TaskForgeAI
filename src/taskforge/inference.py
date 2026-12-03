@@ -20,12 +20,21 @@ class InferenceTelemetry:
         self.finished: set[str] = set()
         self.last_write = 0.0
         self.state: dict[str, Any] = {
-            "session_id": uuid.uuid4().hex, "scope": "current_provider_session",
-            "backend": "ollama", "model": model, "state": "idle",
-            "requests": 0, "failures": 0, "active_requests": 0,
-            "prompt_tokens": None, "completion_tokens": None,
-            "tokens_per_second": None, "last_duration_seconds": None,
-            "current_stage": None, "last_error_code": None, "generated_characters": 0,
+            "session_id": uuid.uuid4().hex,
+            "scope": "current_provider_session",
+            "backend": "ollama",
+            "model": model,
+            "state": "idle",
+            "requests": 0,
+            "failures": 0,
+            "active_requests": 0,
+            "prompt_tokens": None,
+            "completion_tokens": None,
+            "tokens_per_second": None,
+            "last_duration_seconds": None,
+            "current_stage": None,
+            "last_error_code": None,
+            "generated_characters": 0,
         }
 
     def __call__(self, event: dict[str, Any]) -> None:
@@ -49,11 +58,13 @@ class InferenceTelemetry:
                 self.state["last_duration_seconds"] = event.get("duration_seconds")
                 self.state["tokens_per_second"] = event.get("tokens_per_second")
             self.state["active_requests"] = len(self.active)
-            self.state["state"] = "running" if self.active else ("error" if kind == "failed" else "idle")
+            self.state["state"] = (
+                "running" if self.active else ("error" if kind == "failed" else "idle")
+            )
             self.state["current_stage"] = event.get("stage")
             self.state["generated_characters"] = event.get("generated_characters", 0)
             self.state["updated_at"] = datetime.now(timezone.utc).isoformat()
             now = time.monotonic()
-            if kind != "progress" or now - self.last_write >= .25:
+            if kind != "progress" or now - self.last_write >= 0.25:
                 write_json(self.path, self.state)
                 self.last_write = now

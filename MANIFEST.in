@@ -1,0 +1,4 @@
+include requirements-api.txt
+include requirements-dev.txt
+include requirements-harbor.txt
+recursive-include contracts *.json *.md

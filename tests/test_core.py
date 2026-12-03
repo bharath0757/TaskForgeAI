@@ -20,8 +20,20 @@ from taskforge.execution import run
 from taskforge.fixture import create_fixture
 from taskforge.generation import discover, generate_bundle
 from taskforge.harbor import parse_trial, publish_accepted, stage_package
-from taskforge.models import (Bundle, Candidate, ContractError, Criterion, Execution,
-                              Gate, Review, Status, Validation, digest, jsonable, parse)
+from taskforge.models import (
+    Bundle,
+    Candidate,
+    ContractError,
+    Criterion,
+    Execution,
+    Gate,
+    Review,
+    Status,
+    Validation,
+    digest,
+    jsonable,
+    parse,
+)
 from taskforge.pipeline import generate, index_repository, resume
 from taskforge.providers import HTTPProvider, MockProvider, NoRedirect
 from taskforge.repository import Repository, analyze
@@ -31,7 +43,7 @@ from taskforge.validation import apply_patch, validate
 
 
 def execution(code: int = 0) -> Execution:
-    return Execution(["simulated-pytest"], code, "", "", .01)
+    return Execution(["simulated-pytest"], code, "", "", 0.01)
 
 
 def good_outcome() -> TestOutcome:
@@ -51,12 +63,26 @@ class RepositoryCase(unittest.TestCase):
         (cls.repo_path / "src/click").mkdir(parents=True)
         (cls.repo_path / "tests").mkdir()
         (cls.repo_path / "src/click/__init__.py").write_text(
-            '"""Synthetic test repository; not Pallets Click."""\n\ndef identity(value):\n    return value\n', encoding="utf-8")
+            '"""Synthetic test repository; not Pallets Click."""\n\ndef identity(value):\n    return value\n',
+            encoding="utf-8",
+        )
         (cls.repo_path / "tests/test_original.py").write_text(
-            "def test_existing():\n    assert True\n", encoding="utf-8")
+            "def test_existing():\n    assert True\n", encoding="utf-8"
+        )
         (cls.repo_path / "tests/data.bin").write_bytes(bytes(range(256)))
-        for args in (["init", "-q"], ["add", "."], ["-c", "user.name=Test Fixture",
-                     "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture baseline"]):
+        for args in (
+            ["init", "-q"],
+            ["add", "."],
+            [
+                "-c",
+                "user.name=Test Fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "commit",
+                "-qm",
+                "fixture baseline",
+            ],
+        ):
             result = run(["git", "-C", str(cls.repo_path), *args])
             if result.exit_code:
                 raise RuntimeError(result.stderr)
@@ -65,7 +91,9 @@ class RepositoryCase(unittest.TestCase):
         cls.index = analyze(cls.repository, "src/click")
         cls.provider = MockProvider()
         cls.candidates, _ = discover(cls.provider, cls.index, 3)
-        cls.bundle = generate_bundle(cls.provider, cls.repository, cls.index, cls.candidates[0], "src/click")
+        cls.bundle = generate_bundle(
+            cls.provider, cls.repository, cls.index, cls.candidates[0], "src/click"
+        )
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -75,14 +103,23 @@ class RepositoryCase(unittest.TestCase):
         self.work = tempfile.TemporaryDirectory(prefix="taskforge-case-")
         self.addCleanup(self.work.cleanup)
         self.path = Path(self.work.name)
-        self.config = Config(repository_path=str(self.repo_path), baseline=self.sha,
-                             provider="mock", model="deterministic-v1",
-                             output=str(self.path / "evidence"), image="sha256:" + "1" * 64)
+        self.config = Config(
+            repository_path=str(self.repo_path),
+            baseline=self.sha,
+            provider="mock",
+            model="deterministic-v1",
+            output=str(self.path / "evidence"),
+            image="sha256:" + "1" * 64,
+        )
 
     def live_bundle(self) -> Bundle:
-        return dataclasses.replace(self.bundle, mock=False, provider="http", model="simulated-unit-test",
-                                   review=Review(True, "Simulated review", "Simulated review",
-                                                 "Simulated review", []))
+        return dataclasses.replace(
+            self.bundle,
+            mock=False,
+            provider="http",
+            model="simulated-unit-test",
+            review=Review(True, "Simulated review", "Simulated review", "Simulated review", []),
+        )
 
     def test_repository_snapshot_preserves_binary_fixtures(self) -> None:
         self.repository.snapshot(self.path / "snapshot")
@@ -139,10 +176,12 @@ class RepositoryCase(unittest.TestCase):
         self.assertEqual(Path(config.repository_path), (self.path / "repo").resolve())
 
     def test_candidate_ranking_is_weighted(self) -> None:
-        self.assertAlmostEqual(self.bundle.candidate.score, .5)
+        self.assertAlmostEqual(self.bundle.candidate.score, 0.5)
 
     def test_stable_candidate_id(self) -> None:
-        self.assertEqual(self.bundle.candidate.id, parse(Candidate, jsonable(self.bundle.candidate)).id)
+        self.assertEqual(
+            self.bundle.candidate.id, parse(Candidate, jsonable(self.bundle.candidate)).id
+        )
 
     def test_mock_discovery_uses_repository_symbols(self) -> None:
         self.assertIn("identity", self.candidates[0].proposed_behavior)
@@ -167,9 +206,11 @@ class RepositoryCase(unittest.TestCase):
         provider = MockProvider()
         requests = {}
         original = provider.complete
+
         def capture(stage, payload):
             requests[stage] = payload
             return original(stage, payload)
+
         with patch.object(provider, "complete", side_effect=capture):
             generate_bundle(provider, self.repository, self.index, self.candidates[0], "src/click")
         self.assertNotIn("tests", requests["patch"])
@@ -180,12 +221,15 @@ class RepositoryCase(unittest.TestCase):
         destination = self.path / "patched"
         self.repository.snapshot(destination)
         apply_patch(destination, self.bundle.patch.diff, "src/click")
-        self.assertIn("taskforge_demo_identity", (destination / "src/click/__init__.py").read_text())
+        self.assertIn(
+            "taskforge_demo_identity", (destination / "src/click/__init__.py").read_text()
+        )
         self.assertNotIn("taskforge_demo_identity", self.repository.read("src/click/__init__.py"))
 
     def test_parallel_generation_preserves_independent_contexts(self) -> None:
         import threading
         from types import SimpleNamespace
+
         provider = MockProvider()
         provider.settings = SimpleNamespace(concurrency=2)
         rendezvous = threading.Barrier(2)
@@ -199,16 +243,19 @@ class RepositoryCase(unittest.TestCase):
             return original(stage, payload)
 
         with patch.object(provider, "complete", side_effect=capture):
-            bundle = generate_bundle(provider, self.repository, self.index,
-                                     self.candidates[0], "src/click")
+            bundle = generate_bundle(
+                provider, self.repository, self.index, self.candidates[0], "src/click"
+            )
         self.assertTrue(bundle.mock)
         self.assertNotIn("tests", requests["patch"])
         self.assertNotIn("patch", requests["tests"])
         self.assertNotIn("reference_patch", requests["tests"])
 
     def test_generated_source_is_not_executed_on_host(self) -> None:
-        diff = self.bundle.patch.diff.replace("return value.strip() if strip else value",
-                                              "raise RuntimeError('must never execute on host')")
+        diff = self.bundle.patch.diff.replace(
+            "return value.strip() if strip else value",
+            "raise RuntimeError('must never execute on host')",
+        )
         self.repository.snapshot(self.path / "copy")
         apply_patch(self.path / "copy", diff, "src/click")
 
@@ -235,30 +282,44 @@ class RepositoryCase(unittest.TestCase):
             patch_paths(self.bundle.patch.diff + "new file mode 120000\n", "src/click")
 
     def test_constant_assertions_are_rejected(self) -> None:
-        tests = dataclasses.replace(self.bundle.tests, source=self.bundle.tests.source.replace(
-            "assert hasattr(click, 'taskforge_demo_identity')", "assert True"))
+        tests = dataclasses.replace(
+            self.bundle.tests,
+            source=self.bundle.tests.source.replace(
+                "assert hasattr(click, 'taskforge_demo_identity')", "assert True"
+            ),
+        )
         with self.assertRaises(ContractError):
             inspect_bundle(dataclasses.replace(self.bundle, tests=tests), "src/click", 3, 5)
 
     def test_test_network_import_is_rejected(self) -> None:
-        tests = dataclasses.replace(self.bundle.tests, source="import socket\n" + self.bundle.tests.source)
+        tests = dataclasses.replace(
+            self.bundle.tests, source="import socket\n" + self.bundle.tests.source
+        )
         with self.assertRaises(ContractError):
             inspect_bundle(dataclasses.replace(self.bundle, tests=tests), "src/click", 3, 5)
 
     def test_traceability_cannot_reference_missing_test(self) -> None:
-        tests = dataclasses.replace(self.bundle.tests, traceability={"AC-1": ["test_absent"], "AC-2": ["test_strip"]})
+        tests = dataclasses.replace(
+            self.bundle.tests, traceability={"AC-1": ["test_absent"], "AC-2": ["test_strip"]}
+        )
         with self.assertRaises(ContractError):
             inspect_bundle(dataclasses.replace(self.bundle, tests=tests), "src/click", 3, 5)
 
     def test_mock_validation_stops_before_execution(self) -> None:
-        with patch.object(DockerSandbox, "preflight", side_effect=AssertionError("must not execute")):
+        with patch.object(
+            DockerSandbox, "preflight", side_effect=AssertionError("must not execute")
+        ):
             report = validate(self.bundle, self.config, self.repository, self.path / "validation")
         self.assertFalse(report.accepted)
         self.assertEqual(report.gates[1].status, Status.FAIL)
 
     def test_docker_missing_is_infrastructure_error(self) -> None:
-        with patch.object(DockerSandbox, "preflight", side_effect=ContractError("Docker unavailable")):
-            report = validate(self.live_bundle(), self.config, self.repository, self.path / "validation")
+        with patch.object(
+            DockerSandbox, "preflight", side_effect=ContractError("Docker unavailable")
+        ):
+            report = validate(
+                self.live_bundle(), self.config, self.repository, self.path / "validation"
+            )
         self.assertEqual(report.gates[2].status, Status.ERROR)
         self.assertFalse(report.accepted)
 
@@ -267,10 +328,14 @@ class RepositoryCase(unittest.TestCase):
         outcomes += [good_outcome(), absent_outcome()] * 3
         outcomes += [good_outcome(), absent_outcome(), good_outcome(), good_outcome()]
         rewards = {"trials": {"oracle": {"reward": 1.0}, "nop": {"reward": 0.0}}}
-        with patch.object(DockerSandbox, "preflight", return_value=self.config.image), \
-             patch.object(DockerSandbox, "tests", side_effect=outcomes), \
-             patch("taskforge.validation.benchmark", return_value=rewards):
-            report = validate(self.live_bundle(), self.config, self.repository, self.path / "validation")
+        with (
+            patch.object(DockerSandbox, "preflight", return_value=self.config.image),
+            patch.object(DockerSandbox, "tests", side_effect=outcomes),
+            patch("taskforge.validation.benchmark", return_value=rewards),
+        ):
+            report = validate(
+                self.live_bundle(), self.config, self.repository, self.path / "validation"
+            )
         self.assertTrue(report.accepted)
         self.assertEqual(report.mutation_score, 1.0)
         self.assertTrue((self.path / "validation/accepted-task/task.toml").is_file())
@@ -296,6 +361,7 @@ class RepositoryCase(unittest.TestCase):
         target = self.path / "task"
         stage_package(self.bundle, self.config, self.repository, target)
         import tomllib
+
         config = tomllib.loads((target / "task.toml").read_text())
         self.assertEqual(config["schema_version"], "1.4")
         self.assertEqual(config["environment"]["network_mode"], "no-network")
@@ -363,8 +429,18 @@ class RepositoryCase(unittest.TestCase):
     def test_cli_analysis_json(self) -> None:
         out = io.StringIO()
         with redirect_stdout(out):
-            code = main(["analyze", "--repo", str(self.repo_path), "--baseline", self.sha,
-                         "--output", str(self.path / "evidence"), "--json"])
+            code = main(
+                [
+                    "analyze",
+                    "--repo",
+                    str(self.repo_path),
+                    "--baseline",
+                    self.sha,
+                    "--output",
+                    str(self.path / "evidence"),
+                    "--json",
+                ]
+            )
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out.getvalue())["baseline"], self.sha)
 
@@ -380,11 +456,17 @@ class RepositoryCase(unittest.TestCase):
 
 class PureTests(unittest.TestCase):
     def test_junit_assertion_failure_counts_as_absent(self) -> None:
-        result = parse_junit(execution(1), '<testsuite><testcase name="test_a"><failure message="assert False" /></testcase></testsuite>')
+        result = parse_junit(
+            execution(1),
+            '<testsuite><testcase name="test_a"><failure message="assert False" /></testcase></testsuite>',
+        )
         self.assertTrue(result.absent)
 
     def test_junit_import_error_is_not_absent(self) -> None:
-        result = parse_junit(execution(1), '<testsuite><testcase name="test_a"><failure message="ImportError: missing" /></testcase></testsuite>')
+        result = parse_junit(
+            execution(1),
+            '<testsuite><testcase name="test_a"><failure message="ImportError: missing" /></testcase></testsuite>',
+        )
         self.assertFalse(result.absent)
 
     def test_junit_empty_report_never_passes(self) -> None:
@@ -396,7 +478,7 @@ class PureTests(unittest.TestCase):
         self.assertIsNotNone(result.execution.error)
 
     def test_junit_skips_never_pass(self) -> None:
-        result = parse_junit(execution(), '<testsuite><testcase><skipped /></testcase></testsuite>')
+        result = parse_junit(execution(), "<testsuite><testcase><skipped /></testcase></testsuite>")
         self.assertFalse(result.passed)
 
     def test_junit_timeout_never_proves_absence(self) -> None:
@@ -406,9 +488,17 @@ class PureTests(unittest.TestCase):
 
     def test_docker_command_restrictions(self) -> None:
         config = Config(image="sha256:" + "1" * 64)
-        command = DockerSandbox(config).command(Path("repo"), Path("verify"), Path("output"), "tf-test", "/verifier/test_feature.py")
-        for flag in ("--network=none", "--cap-drop=ALL", "--read-only", "--user=65534:65534",
-                     "--security-opt=no-new-privileges", "--pids-limit=128"):
+        command = DockerSandbox(config).command(
+            Path("repo"), Path("verify"), Path("output"), "tf-test", "/verifier/test_feature.py"
+        )
+        for flag in (
+            "--network=none",
+            "--cap-drop=ALL",
+            "--read-only",
+            "--user=65534:65534",
+            "--security-opt=no-new-privileges",
+            "--pids-limit=128",
+        ):
             self.assertIn(flag, command)
         self.assertNotIn("TASKFORGE_API_KEY", " ".join(command))
         self.assertNotIn("docker.sock", " ".join(command))
@@ -432,26 +522,37 @@ class PureTests(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), "None")
 
     def test_harbor_accepts_clean_expected_reward(self) -> None:
-        trial = {"finished_at": "2026-12-02T00:00:00Z", "agent_info": {"name": "nop"},
-                 "verifier_result": {"rewards": {"reward": 0.0}}}
+        trial = {
+            "finished_at": "2026-12-02T00:00:00Z",
+            "agent_info": {"name": "nop"},
+            "verifier_result": {"rewards": {"reward": 0.0}},
+        }
         self.assertEqual(parse_trial(trial, "nop", 0.0), 0.0)
 
     def test_harbor_rejects_infrastructure_error_even_with_zero_reward(self) -> None:
-        trial = {"finished_at": "2026-12-02", "agent_info": {"name": "nop"},
-                 "exception_info": {"exception_type": "TimeoutError"},
-                 "verifier_result": {"rewards": {"reward": 0.0}}}
+        trial = {
+            "finished_at": "2026-12-02",
+            "agent_info": {"name": "nop"},
+            "exception_info": {"exception_type": "TimeoutError"},
+            "verifier_result": {"rewards": {"reward": 0.0}},
+        }
         with self.assertRaises(ContractError):
             parse_trial(trial, "nop", 0.0)
 
     def test_harbor_rejects_wrong_agent_or_boolean_reward(self) -> None:
         for agent, reward in (("oracle", 0.0), ("nop", False), ("nop", float("nan"))):
-            trial = {"finished_at": "date", "agent_info": {"name": agent},
-                     "verifier_result": {"rewards": {"reward": reward}}}
+            trial = {
+                "finished_at": "date",
+                "agent_info": {"name": agent},
+                "verifier_result": {"rewards": {"reward": reward}},
+            }
             with self.subTest(agent=agent, reward=reward), self.assertRaises(ContractError):
                 parse_trial(trial, "nop", 0.0)
 
     def test_http_provider_requires_tls(self) -> None:
-        with patch.dict(os.environ, {"TASKFORGE_API_KEY": "secret", "TASKFORGE_API_URL": "http://example.com"}):
+        with patch.dict(
+            os.environ, {"TASKFORGE_API_KEY": "secret", "TASKFORGE_API_URL": "http://example.com"}
+        ):
             with self.assertRaises(ContractError):
                 HTTPProvider("some-model", Policy())
 
@@ -460,7 +561,13 @@ class PureTests(unittest.TestCase):
             NoRedirect().redirect_request(None, None, 302, "Found", {}, "https://elsewhere.test")
 
     def test_http_provider_request_budget(self) -> None:
-        with patch.dict(os.environ, {"TASKFORGE_API_KEY": "secret", "TASKFORGE_API_URL": "https://example.com/v1/chat/completions"}):
+        with patch.dict(
+            os.environ,
+            {
+                "TASKFORGE_API_KEY": "secret",
+                "TASKFORGE_API_URL": "https://example.com/v1/chat/completions",
+            },
+        ):
             provider = HTTPProvider("some-model", Policy(max_requests=1))
         provider.calls = 1
         with self.assertRaises(ContractError):

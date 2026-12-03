@@ -16,7 +16,7 @@ from taskforge.fixture import create_fixture
 from taskforge.generation import discover
 from taskforge.harbor import benchmark
 from taskforge.models import Bundle, ContractError, jsonable, parse
-from taskforge.pipeline import (generate, index_repository, provider_for, repository_for, resume)
+from taskforge.pipeline import generate, index_repository, provider_for, repository_for, resume
 from taskforge.validation import validate
 
 
@@ -24,6 +24,7 @@ def doctor(config: Config) -> dict[str, Any]:
     provider_check: dict[str, Any] = {"ok": config.provider == "mock", "mode": config.provider}
     if config.provider == "ollama":
         from taskforge.providers import OllamaClient
+
         status = OllamaClient(config.ollama).status(config.model)
         provider_check.update(ok=status["ready"], local_ai=status)
     elif config.provider == "http":
@@ -32,25 +33,67 @@ def doctor(config: Config) -> dict[str, Any]:
             provider_check["ok"] = True
         except ContractError as exc:
             provider_check["detail"] = str(exc)
-    checks: dict[str, Any] = {"python": {"ok": sys.version_info >= (3, 12), "version": sys.version.split()[0]},
-                              "baseline": {"ok": bool(config.baseline), "status": config.baseline_status},
-                              "provider": provider_check,
-                              "image": {"ok": bool(config.image)}}
-    for name, command in (("git", ["git", "--version"]), ("docker", ["docker", "info", "--format", "{{.ServerVersion}}"]),
-                          ("harbor", ["harbor", "--version"]), ("uv", ["uv", "--version"])):
+    checks: dict[str, Any] = {
+        "python": {"ok": sys.version_info >= (3, 12), "version": sys.version.split()[0]},
+        "baseline": {"ok": bool(config.baseline), "status": config.baseline_status},
+        "provider": provider_check,
+        "image": {"ok": bool(config.image)},
+    }
+    try:
+        repository_for(config).verify()
+        checks["baseline"]["resolved_locally"] = True
+    except (ContractError, OSError):
+        checks["baseline"].update(
+            ok=False,
+            resolved_locally=False,
+            detail="Pinned commit is unavailable in the configured Click checkout",
+        )
+    if config.image:
+        from taskforge.sandbox import DockerSandbox
+
+        try:
+            checks["image"]["image_id"] = DockerSandbox(config).preflight()
+        except (ContractError, OSError):
+            checks["image"].update(ok=False, detail="Configured immutable image is unavailable")
+    for name, command in (
+        ("git", ["git", "--version"]),
+        ("docker", ["docker", "info", "--format", "{{.ServerVersion}}"]),
+        ("harbor", ["harbor", "--version"]),
+        ("uv", ["uv", "--version"]),
+    ):
         result = run(command, timeout=15)
         ok = result.exit_code == 0 and not result.timed_out and not result.error
         if name == "harbor":
             ok = ok and result.stdout.strip() == "0.25.0"
-        checks[name] = {"ok": ok, "detail": result.stdout.strip() if ok else
-                       (result.error or result.stderr.strip() or "timed out / wrong version")}
-    return {"team": config.team, "ready": all(check["ok"] for check in checks.values()), "checks": checks}
+        checks[name] = {
+            "ok": ok,
+            "detail": result.stdout.strip()
+            if ok
+            else (result.error or result.stderr.strip() or "timed out / wrong version"),
+        }
+    return {
+        "team": config.team,
+        "ready": all(check["ok"] for check in checks.values()),
+        "checks": checks,
+    }
 
 
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="taskforge", description="TaskForge AI · GB Solutions")
     commands = root.add_subparsers(dest="command", required=True)
-    for command in ("doctor", "local-ai", "analyze", "discover", "generate", "validate", "benchmark", "report", "resume", "fixture", "serve"):
+    for command in (
+        "doctor",
+        "local-ai",
+        "analyze",
+        "discover",
+        "generate",
+        "validate",
+        "benchmark",
+        "report",
+        "resume",
+        "fixture",
+        "serve",
+    ):
         sub = commands.add_parser(command)
         sub.add_argument("--config", type=Path, default=Path("configs/click.toml"))
         sub.add_argument("--json", action="store_true", help="Machine-readable output")
@@ -79,6 +122,7 @@ def parser() -> argparse.ArgumentParser:
             sub.add_argument("--output", type=Path, default=Path("tasks/manual-smoke"))
         if command == "serve":
             sub.add_argument("--port", type=int, default=8765)
+            sub.add_argument("--transport", choices=("stdlib", "fastapi"), default="stdlib")
     return root
 
 
@@ -86,25 +130,56 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
         config = load_config(args.config)
-        overrides = {key: str(getattr(args, option)) for key, option in (
-            ("repository_path", "repo"), ("baseline", "baseline"), ("provider", "provider"), ("model", "model"))
-                     if getattr(args, option, None) is not None}
-        if args.command in ("analyze", "discover", "generate", "validate", "resume") and args.output:
+        overrides = {
+            key: str(getattr(args, option))
+            for key, option in (
+                ("repository_path", "repo"),
+                ("baseline", "baseline"),
+                ("provider", "provider"),
+                ("model", "model"),
+            )
+            if getattr(args, option, None) is not None
+        }
+        if (
+            args.command in ("analyze", "discover", "generate", "validate", "resume")
+            and args.output
+        ):
             overrides["output"] = str(args.output.resolve())
         config = dataclasses.replace(config, **overrides)
         if getattr(args, "max_retries", None) is not None:
-            config = dataclasses.replace(config, policy=dataclasses.replace(config.policy, max_repairs=args.max_retries))
+            config = dataclasses.replace(
+                config, policy=dataclasses.replace(config.policy, max_repairs=args.max_retries)
+            )
         result: Any
         code = 0
         if args.command == "serve":
-            from taskforge.server import serve
-            serve(config, args.port)
+            if args.transport == "fastapi":
+                try:
+                    import uvicorn
+
+                    from taskforge.asgi import create_app
+                except ImportError as exc:
+                    raise ContractError(
+                        "FastAPI transport requires requirements-api.txt in Python 3.12+"
+                    ) from exc
+                uvicorn.run(
+                    create_app(config, args.port),
+                    host="127.0.0.1",
+                    port=args.port,
+                    access_log=False,
+                    proxy_headers=False,
+                )
+            else:
+                from taskforge.server import serve
+
+                serve(config, args.port)
             return 0
         elif args.command == "doctor":
             result = doctor(config)
             code = 0 if result["ready"] else 2
         elif args.command == "local-ai":
             from taskforge.providers import OllamaClient
+
             result = OllamaClient(config.ollama).status(config.model)
             code = 0 if result["ready"] else 2
         elif args.command == "analyze":
@@ -118,7 +193,11 @@ def main(argv: list[str] | None = None) -> int:
                 candidates, rejected = discover(provider, index_repository(config), args.count)
             finally:
                 write_json(Path(config.output) / "discovery_usage.json", provider.history)
-            result = {"candidates": jsonable(candidates), "rejected": rejected, "mock": config.provider == "mock"}
+            result = {
+                "candidates": jsonable(candidates),
+                "rejected": rejected,
+                "mock": config.provider == "mock",
+            }
             write_json(Path(config.output) / "discovery.json", result)
         elif args.command == "generate":
             result = generate(config, args.count, args.dry_run)
@@ -126,7 +205,13 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "validate":
             bundle = parse(Bundle, read_json(args.bundle))
             import uuid
-            destination = Path(config.output) / "runs" / ("revalidate-" + uuid.uuid4().hex) / bundle.candidate.id
+
+            destination = (
+                Path(config.output)
+                / "runs"
+                / ("revalidate-" + uuid.uuid4().hex)
+                / bundle.candidate.id
+            )
             write_json(destination / "bundle.json", bundle)
             result = validate(bundle, config, repository_for(config), destination)
             code = 0 if result.accepted else 2

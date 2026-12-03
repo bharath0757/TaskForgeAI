@@ -16,14 +16,27 @@ from taskforge.server import LocalAIService, make_server
 
 
 def simulated_ollama(config):
-    return {"backend": "ollama", "reachable": True, "ready": True, "version": "simulated",
-            "selected_model": {"name": config.model, "installed": True, "loaded": False,
-                               "size_bytes": 123, "digest": "simulated-digest", "details": {}},
-            "installed_models": [{"name": config.model, "size_bytes": 123,
-                                  "digest": "simulated-digest", "details": {}}],
-            "active_models": [], "hardware": {"detected": False, "gpus": [],
-                                                "recommendation": "Simulated test metadata"},
-            "errors": [], "checked_at": "2026-12-02T00:00:00Z"}
+    return {
+        "backend": "ollama",
+        "reachable": True,
+        "ready": True,
+        "version": "simulated",
+        "selected_model": {
+            "name": config.model,
+            "installed": True,
+            "loaded": False,
+            "size_bytes": 123,
+            "digest": "simulated-digest",
+            "details": {},
+        },
+        "installed_models": [
+            {"name": config.model, "size_bytes": 123, "digest": "simulated-digest", "details": {}}
+        ],
+        "active_models": [],
+        "hardware": {"detected": False, "gpus": [], "recommendation": "Simulated test metadata"},
+        "errors": [],
+        "checked_at": "2026-12-02T00:00:00Z",
+    }
 
 
 class LocalAIHTTPTests(unittest.TestCase):
@@ -31,12 +44,15 @@ class LocalAIHTTPTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="taskforge-local-ai-tests-")
         self.root = Path(self.temp.name)
         self.config = Config(output=str(self.root), provider="ollama", model="qwen2.5-coder:7b")
-        self.server = make_server(self.config, 0, lambda _: {"ready": False, "checks": {}},
-                                  local_probe=simulated_ollama)
+        self.server = make_server(
+            self.config, 0, lambda _: {"ready": False, "checks": {}}, local_probe=simulated_ollama
+        )
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.origin = f"http://127.0.0.1:{self.server.server_port}"
-        self.connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        self.connection = http.client.HTTPConnection(
+            "127.0.0.1", self.server.server_port, timeout=5
+        )
         code, data, _ = self.request("GET", "/api/local-ai")
         self.assertEqual(code, 200)
         self.token = data["csrf_token"]
@@ -61,8 +77,11 @@ class LocalAIHTTPTests(unittest.TestCase):
         return response.status, decoded, response.headers
 
     def authorized(self):
-        return {"Origin": self.origin, "X-TaskForge-Token": self.token,
-                "Content-Type": "application/json"}
+        return {
+            "Origin": self.origin,
+            "X-TaskForge-Token": self.token,
+            "Content-Type": "application/json",
+        }
 
     def test_get_reports_local_settings_and_no_fabricated_usage(self):
         code, data, headers = self.request("GET", "/api/local-ai")
@@ -121,7 +140,9 @@ class LocalAIHTTPTests(unittest.TestCase):
         self.assertEqual(self.request("POST", "/api/local-ai/test", {}, headers)[0], 403)
 
     def test_get_rejects_cross_site_token_fetch(self):
-        self.assertEqual(self.request("GET", "/api/local-ai", headers={"Sec-Fetch-Site": "cross-site"})[0], 403)
+        self.assertEqual(
+            self.request("GET", "/api/local-ai", headers={"Sec-Fetch-Site": "cross-site"})[0], 403
+        )
 
     def test_post_rejects_wrong_content_type(self):
         headers = self.authorized() | {"Content-Type": "text/plain"}
@@ -130,30 +151,48 @@ class LocalAIHTTPTests(unittest.TestCase):
     def test_post_rejects_large_body(self):
         # A declared oversize request must be rejected before its body is sent/read.
         headers = self.authorized() | {"Content-Length": "16385"}
-        self.assertEqual(self.request("POST", "/api/local-ai/test", headers=headers, raw=b"")[0], 413)
+        self.assertEqual(
+            self.request("POST", "/api/local-ai/test", headers=headers, raw=b"")[0], 413
+        )
 
     def test_post_rejects_duplicate_fields(self):
-        self.assertEqual(self.request("POST", "/api/local-ai/test", headers=self.authorized(),
-                                      raw=b'{"model":"a","model":"b"}')[0], 400)
+        self.assertEqual(
+            self.request(
+                "POST",
+                "/api/local-ai/test",
+                headers=self.authorized(),
+                raw=b'{"model":"a","model":"b"}',
+            )[0],
+            400,
+        )
 
     def test_post_rejects_nonfinite_json_and_nonobject(self):
-        for body in (b'{"value":NaN}', b'[]', b'not-json'):
-            self.assertEqual(self.request("POST", "/api/local-ai/test", headers=self.authorized(), raw=body)[0], 400)
+        for body in (b'{"value":NaN}', b"[]", b"not-json"):
+            self.assertEqual(
+                self.request("POST", "/api/local-ai/test", headers=self.authorized(), raw=body)[0],
+                400,
+            )
 
     def test_settings_cannot_change_validation_policy(self):
         value = copy.deepcopy(self.settings)
         value["policy"]["min_mutants"] = 0
-        self.assertEqual(self.request("POST", "/api/local-ai/settings", value, self.authorized())[0], 400)
+        self.assertEqual(
+            self.request("POST", "/api/local-ai/settings", value, self.authorized())[0], 400
+        )
 
     def test_settings_reject_remote_endpoint(self):
         value = copy.deepcopy(self.settings)
         value["ollama"]["endpoint"] = "http://external.example:11434"
-        self.assertEqual(self.request("POST", "/api/local-ai/settings", value, self.authorized())[0], 400)
+        self.assertEqual(
+            self.request("POST", "/api/local-ai/settings", value, self.authorized())[0], 400
+        )
 
     def test_settings_cannot_switch_to_cloud_provider(self):
         value = copy.deepcopy(self.settings)
         value["provider"] = "http"
-        self.assertEqual(self.request("POST", "/api/local-ai/settings", value, self.authorized())[0], 400)
+        self.assertEqual(
+            self.request("POST", "/api/local-ai/settings", value, self.authorized())[0], 400
+        )
 
     def test_settings_reject_unknown_top_level_fields(self):
         value = copy.deepcopy(self.settings) | {"api_key": "DO_NOT_STORE"}
@@ -165,10 +204,20 @@ class LocalAIHTTPTests(unittest.TestCase):
         self.assertEqual(self.request("POST", "/api/local-ai/pull", {}, self.authorized())[0], 405)
 
     def test_stats_exclude_raw_errors_prompts_and_private_artifacts(self):
-        write_json(self.root / "inference/status.json", {
-            "requests": 4, "failures": 1, "completion_tokens": 30,
-            "tokens_per_second": 12.5, "scope": "current_provider_session", "session_id": "session-1",
-            "raw_error": "PRIVATE_ERROR", "prompt": "PRIVATE_PROMPT", "patch": "PRIVATE_PATCH"})
+        write_json(
+            self.root / "inference/status.json",
+            {
+                "requests": 4,
+                "failures": 1,
+                "completion_tokens": 30,
+                "tokens_per_second": 12.5,
+                "scope": "current_provider_session",
+                "session_id": "session-1",
+                "raw_error": "PRIVATE_ERROR",
+                "prompt": "PRIVATE_PROMPT",
+                "patch": "PRIVATE_PATCH",
+            },
+        )
         code, data, _ = self.request("GET", "/api/local-ai")
         self.assertEqual(code, 200)
         self.assertTrue(data["stats"]["available"])
@@ -181,9 +230,11 @@ class LocalAIServiceTests(unittest.TestCase):
     def test_probe_runs_asynchronously_and_ignores_stale_model_result(self):
         with tempfile.TemporaryDirectory(prefix="taskforge-probe-test-") as temp:
             release = threading.Event()
+
             def probe(config):
                 release.wait(timeout=5)
                 return simulated_ollama(config)
+
             config = Config(output=temp, provider="ollama", model="qwen2.5-coder:7b")
             service = LocalAIService(config, probe)
             try:
@@ -196,7 +247,7 @@ class LocalAIServiceTests(unittest.TestCase):
                 release.set()
                 deadline = time.monotonic() + 2
                 while service.probe_running and time.monotonic() < deadline:
-                    time.sleep(.01)
+                    time.sleep(0.01)
                 self.assertEqual(service.status["selected_model"]["name"], "qwen2.5-coder:14b")
             finally:
                 release.set()
@@ -215,15 +266,17 @@ class LocalAIServiceTests(unittest.TestCase):
             config = Config(output=temp, provider="ollama")
             service = LocalAIService(config, simulated_ollama)
             raw = simulated_ollama(config)
-            raw["selected_model"]["size_bytes"] = 10 ** 400
+            raw["selected_model"]["size_bytes"] = 10**400
             public = service.project_status(config, raw)
             self.assertIsNone(public["selected_model"]["size_bytes"])
-            write_json(Path(temp) / "inference/status.json", {"requests": 10 ** 400})
+            write_json(Path(temp) / "inference/status.json", {"requests": 10**400})
             self.assertEqual(service.stats(config)["requests"], 0)
 
     def test_local_csrf_token_is_not_mistaken_for_provider_secret(self):
         with tempfile.TemporaryDirectory(prefix="taskforge-token-test-") as temp:
-            with patch("taskforge.server.secrets.token_urlsafe", return_value="sk-local-csrf-test-token"):
+            with patch(
+                "taskforge.server.secrets.token_urlsafe", return_value="sk-local-csrf-test-token"
+            ):
                 service = LocalAIService(Config(output=temp), simulated_ollama)
             service.last_probe = time.monotonic()
             self.assertEqual(service.get()["csrf_token"], "sk-local-csrf-test-token")
