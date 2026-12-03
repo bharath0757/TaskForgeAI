@@ -4,7 +4,8 @@
 
 Deployed implementation commit: d43ec8bc3804921bc7deff27ad146ab500f6306b.
 Branch: integration/submission. The original D:/workspace/taskforge-submission
-was preserved at 0895d6b8a062d9de6fba261595c0656e641f2571.
+was safely fast-forwarded to f19dc0ecb850d38f3c8f0115f85d59d44960789e.
+Generation is now paused at the owner's request; do not restart it for the demo.
 The writable continuation is:
 C:/Users/BHARATH/Documents/Codex/2026-12-03/new-chat-2/taskforge-submission.
 

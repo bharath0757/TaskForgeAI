@@ -30,5 +30,14 @@
     "violations": 0
   },
   "genuine_accepted_tasks": 0,
-  "active_run": "20261203T163106-62de533a"
+  "generation_paused_by_owner": true,
+  "last_run_status": "cancelled",
+  "verified_code_commit": "1dcc72cc1a577b0873410de989704823764b74f9",
+  "ci_runs": {
+    "core": 47152403823,
+    "extended_quality": 47152403996,
+    "browser_smoke": 47152403994,
+    "studio": 47152403902
+  },
+  "ci_all_four": "success"
 }
