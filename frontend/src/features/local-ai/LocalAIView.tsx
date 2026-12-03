@@ -4,10 +4,11 @@ import type { LocalAIResponse, LocalAISettings } from '../../api/types';
 import { EmptyState, MetricCard, Panel } from '../../components/ui/Panel';
 import { Chip, StatusBadge } from '../../components/ui/StatusBadge';
 import { formatBytes, formatDuration, formatNumber, formatTimestamp } from '../../lib/format';
+import { RECORDED_MODE, EXECUTION_UNAVAILABLE } from '../../api/mode';
 
 const RECOMMENDED_MODELS = [
   {
-    name: 'qwen2.5-coder:7b',
+    name: 'gemma4:12b',
     tier: 'DEFAULT',
     description: 'Default local coding model. Verify output quality against every gate.',
   },
@@ -57,6 +58,12 @@ export function LocalAIView({
       setDirty(false);
     }
   }, [localAI?.settings]);
+
+  if (RECORDED_MODE) {
+    return <Panel title="Local engine offline" subtitle="Ollama / gemma4:12b">
+      <p className="p-5 text-[13px] text-[var(--tf-text)]">{EXECUTION_UNAVAILABLE} No API key is required. This deployment does not probe your computer or expose its services.</p>
+    </Panel>;
+  }
 
   if (!localAI || !draft) {
     return (

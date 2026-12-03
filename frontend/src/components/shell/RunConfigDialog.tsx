@@ -4,6 +4,7 @@ import { ApiError, launchGenerationRun } from '../../api/client';
 import type { LocalAIResponse, WorkspaceState } from '../../api/types';
 import { useStudio } from '../../state/StudioContext';
 import { NativeDialog } from '../ui/Dialog';
+import { RECORDED_MODE, EXECUTION_UNAVAILABLE } from '../../api/mode';
 
 const SHA_REGEX = /^[0-9a-f]{40}$/;
 
@@ -23,7 +24,7 @@ export function RunConfigDialog({
   );
   const [baseline, setBaseline] = useState(state?.project.baseline ?? '');
   const [model, setModel] = useState(
-    localAI?.settings.model ?? state?.project.model ?? 'qwen2.5-coder:7b',
+    localAI?.settings.model ?? state?.project.model ?? 'gemma4:12b',
   );
   const [requestedTasks, setRequestedTasks] = useState(5);
   const [candidateBudget, setCandidateBudget] = useState(15);
@@ -46,6 +47,7 @@ export function RunConfigDialog({
   }, [state?.project, localAI?.settings.model, runLaunchDialogOpen]);
 
   const validationError = (() => {
+    if (RECORDED_MODE) return EXECUTION_UNAVAILABLE;
     if (!repositoryUrl.trim()) return 'Repository URL is required.';
     if (baseline.trim() && !SHA_REGEX.test(baseline.trim())) {
       return 'Baseline SHA must be a full lowercase 40-character Git commit SHA.';

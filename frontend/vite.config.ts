@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig(({ mode }) => {
   const embedded = mode === 'embedded';
   return {
+    publicDir: mode === 'recorded' ? 'public' : false,
     plugins: [react(), tailwindcss()],
     server: {
       host: '127.0.0.1',
@@ -19,7 +20,7 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: embedded ? '../src/taskforge/web' : 'dist',
       emptyOutDir: true,
-      sourcemap: !embedded,
+      sourcemap: !embedded && mode !== 'recorded',
       cssCodeSplit: !embedded,
       modulePreload: embedded ? false : { polyfill: true },
       rollupOptions: {

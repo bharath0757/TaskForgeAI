@@ -3,6 +3,7 @@ param(
     [ValidateRange(1, 60)][int]$CandidateBudget = 3,
     [ValidateRange(30, 3600)][int]$InferenceTimeoutSeconds = 1200,
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$')][string]$Model = 'gemma4:12b',
+    [ValidatePattern('^[0-9a-f]{40}$')][string]$Baseline = 'b2e30a175449cfda909ee4fbf4a29a6a071cad53',
     [string]$PythonExecutable = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -15,8 +16,11 @@ if (-not $PythonExecutable) {
 if (-not (Test-Path -LiteralPath $PythonExecutable)) { throw 'Pass -PythonExecutable with a Python 3.12+ executable.' }
 & $PythonExecutable -c 'import sys; assert sys.version_info >= (3, 12), "Python 3.12+ is required"'
 if ($LASTEXITCODE -ne 0) { throw 'Unsupported Python.' }
-docker info --format '{{.ServerVersion}}'
-if ($LASTEXITCODE -ne 0) { throw 'Start Docker Desktop with Linux containers in this Windows session.' }
+$taskforgeDockerVersion = docker info --format '{{.ServerVersion}}'
+if ($LASTEXITCODE -ne 0 -or "$taskforgeDockerVersion" -notmatch '^\d+\.\d+\.\d+[^\r\n]*$') {
+    throw 'Docker Linux engine is unavailable. Restart Docker Desktop and require docker info to succeed before retrying. No generation was started.'
+}
+Write-Host "Docker engine: $taskforgeDockerVersion"
 . (Join-Path $PSScriptRoot 'ollama-runtime.ps1')
 $taskforgeModels = Get-TaskForgeOllamaModels -ProjectRoot $taskforgeRoot
 if (-not ($taskforgeModels.models | Where-Object name -eq $Model)) {
@@ -34,7 +38,7 @@ if (-not (Test-Path -LiteralPath $taskforgeClick)) {
     git clone https://github.com/pallets/click.git $taskforgeClick
     if ($LASTEXITCODE -ne 0) { throw 'Click clone failed.' }
 }
-$taskforgeBaseline = 'b2e30a175449cfda909ee4fbf4a29a6a071cad53'
+$taskforgeBaseline = $Baseline
 git -C $taskforgeClick cat-file -e "$taskforgeBaseline`^{commit}"
 if ($LASTEXITCODE -ne 0) {
     git -C $taskforgeClick fetch origin $taskforgeBaseline
@@ -48,6 +52,7 @@ $taskforgeConfig = Join-Path $taskforgeRoot 'configs\live.local.toml'
 $taskforgeSource = Get-Content -LiteralPath 'configs\click.toml' -Raw
 $taskforgeSource = $taskforgeSource -replace "`r`n", "`n"
 $taskforgeSource = $taskforgeSource -replace '(?m)^model = .*$', ('model = "' + $Model + '"')
+$taskforgeSource = $taskforgeSource -replace '(?m)^baseline = .*$', ('baseline = "' + $Baseline + '"')
 $taskforgeSource = $taskforgeSource -replace '(?m)^request_timeout = .*$', ('request_timeout = ' + $InferenceTimeoutSeconds)
 $taskforgeSource = $taskforgeSource -replace '(?m)^image = .*$', ('image = "' + $taskforgeImage + '"')
 $taskforgeSource = $taskforgeSource -replace '(?m)^repository_path = .*$', ('repository_path = "' + ($taskforgeClick -replace '\\', '/') + '"')

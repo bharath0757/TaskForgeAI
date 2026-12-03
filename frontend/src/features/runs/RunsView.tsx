@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RECORDED_MODE, EXECUTION_UNAVAILABLE } from '../../api/mode';
 import { Ban, Play } from 'lucide-react';
 import { ApiError, cancelGenerationRun } from '../../api/client';
 import type { LocalAIResponse, WorkspaceState } from '../../api/types';
@@ -59,6 +60,8 @@ export function RunsView({
           <button
             type="button"
             onClick={() => setRunLaunchDialogOpen(true)}
+            disabled={RECORDED_MODE}
+            title={RECORDED_MODE ? EXECUTION_UNAVAILABLE : undefined}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--tf-accent)] px-3 py-1.5 text-[12px] font-semibold text-[var(--tf-accent-fg)] hover:bg-[var(--tf-accent-hover)]"
           >
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
@@ -77,6 +80,8 @@ export function RunsView({
               <button
                 type="button"
                 onClick={() => setRunLaunchDialogOpen(true)}
+                disabled={RECORDED_MODE}
+                title={RECORDED_MODE ? EXECUTION_UNAVAILABLE : undefined}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--tf-accent)] px-3.5 py-2 text-[12px] font-semibold text-[var(--tf-accent-fg)]"
               >
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
@@ -122,6 +127,7 @@ export function RunsView({
                     </button>
                     <div className="mt-0.5 text-[11px] text-[var(--tf-muted)]">
                       {formatTimestamp(run.started_at)}
+                      {run.finished_at ? <div>Completed: {formatTimestamp(run.finished_at)}</div> : null}
                     </div>
                   </td>
                   <td className="px-5 py-3.5">
@@ -153,7 +159,7 @@ export function RunsView({
                       {run.status === 'running' ? (
                         <button
                           type="button"
-                          disabled={cancellingId === run.run_id}
+                          disabled={RECORDED_MODE || cancellingId === run.run_id}
                           onClick={() => handleCancel(run.run_id)}
                           className="inline-flex items-center gap-1 rounded border border-[var(--tf-error-border)] bg-[var(--tf-error-bg)] px-2 py-1 text-[11px] font-medium text-[var(--tf-error)]"
                         >

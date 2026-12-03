@@ -148,6 +148,29 @@ function uv { $global:LASTEXITCODE=0; ($args | ConvertTo-Json -Compress) | Add-C
             self.assertEqual(len(execution), 4)
             self.assertTrue(all(args[1:3] == ["--no-sync", "--python"] for args in execution))
 
+    def test_unhealthy_docker_stops_before_install_or_inference(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "scripts").mkdir()
+            shutil.copyfile(ROOT / "scripts/run-live.ps1", root / "scripts/run-live.ps1")
+            python = sys.executable.replace("'", "''")
+            for output, code in (("", 1), ("ERROR: engine failed", 0)):
+                with self.subTest(output=output, code=code):
+                    body = (
+                        "function docker { $global:LASTEXITCODE="
+                        + str(code)
+                        + "; '"
+                        + output
+                        + "' }\n"
+                        + "function uv { throw 'Dependency installation must not run' }\n"
+                        + "try { & './scripts/run-live.ps1' -PythonExecutable '"
+                        + python
+                        + "'; exit 9 } catch { if ($_.Exception.Message -notlike "
+                        + "'*Docker Linux engine is unavailable*') { throw }; exit 0 }"
+                    )
+                    result = self.run_ps(body, root)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

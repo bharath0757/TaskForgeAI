@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build && vite build --mode embedded",
     "build:dist": "tsc -b && vite build",
+    "build:recorded": "tsc -b && vite build --mode recorded",
     "build:embedded": "tsc -b && vite build --mode embedded",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint src tests",

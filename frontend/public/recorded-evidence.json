@@ -1,0 +1,85 @@
+{
+  "project": {
+    "name": "TaskForge AI",
+    "team": "GB Solutions",
+    "leader": "G Bharath",
+    "repository_url": "https://github.com/pallets/click.git",
+    "baseline": "b2e30a175449cfda909ee4fbf4a29a6a071cad53",
+    "baseline_status": "provisional",
+    "provider": "ollama",
+    "model": "gemma4:12b",
+    "harbor_version": "0.25.0"
+  },
+  "environment": {
+    "ready": false,
+    "checks": {
+      "execution": {
+        "ok": false,
+        "status": "offline",
+        "detail": "Local execution is unavailable on this hosted snapshot."
+      }
+    }
+  },
+  "runs": [
+    {
+      "status": "cancelled",
+      "requested": 1,
+      "accepted": 0,
+      "mock": false,
+      "dry_run": false,
+      "duration_seconds": 607.8543321000006,
+      "candidate_count": null,
+      "started_at": "2026-12-03T14:38:42.967368+00:00",
+      "run_id": "20261203T143842-c9076a84",
+      "finished_at": "2026-12-03T14:48:50.820477+00:00"
+    }
+  ],
+  "candidates": [],
+  "summary": {
+    "runs": 1,
+    "candidates": 0,
+    "accepted": 0,
+    "rejected": 0,
+    "active": 0,
+    "mutation_total": 0,
+    "mutation_killed": 0
+  },
+  "warnings": [
+    "Recorded evidence only. Generation requires the local Ollama, Docker and Harbor engine.",
+    "The Click baseline is provisional; organizer approval is unconfirmed."
+  ],
+  "_source": "recorded",
+  "recording": {
+    "exported_at": "2026-12-03T15:28:37.909858+00:00",
+    "execution_available": false,
+    "source_records": [
+      {
+        "record": "run.json",
+        "run_id": "20261203T143842-c9076a84",
+        "sha256": "2a06a4a22d53359844e17f6c533d562d091595e42d1ca09f88817dc723216625"
+      },
+      {
+        "record": "manual-harbor-results",
+        "sha256": "8e1751c29dcbfb5430384f79515dfd9a387d26c1b6255f956c4c4f8561e66964"
+      }
+    ],
+    "manual_harbor_trials": [
+      {
+        "agent": "oracle",
+        "reward": 1.0,
+        "started_at": "2026-12-03T14:36:03.527698Z",
+        "finished_at": "2026-12-03T14:36:41.883292Z",
+        "fixture": "manual-smoke",
+        "counts_as_generated": false
+      },
+      {
+        "agent": "nop",
+        "reward": 0.0,
+        "started_at": "2026-12-03T14:37:56.899188Z",
+        "finished_at": "2026-12-03T14:38:25.544013Z",
+        "fixture": "manual-smoke",
+        "counts_as_generated": false
+      }
+    ]
+  }
+}

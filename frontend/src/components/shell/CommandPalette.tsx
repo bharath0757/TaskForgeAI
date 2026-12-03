@@ -3,6 +3,7 @@ import { Moon, Play, RefreshCw, Search, Sun, Terminal } from 'lucide-react';
 import { useStudio, type ViewId } from '../../state/StudioContext';
 import type { CandidateRecord } from '../../api/types';
 import { VIEW_META } from './AppShell';
+import { RECORDED_MODE } from '../../api/mode';
 
 interface PaletteAction {
   id: string;
@@ -93,7 +94,7 @@ export function CommandPalette({
       },
     }));
 
-    return [...quickActions, ...navActions, ...taskActions];
+    return [...quickActions.filter((a) => !RECORDED_MODE || a.id !== 'act-new-run'), ...navActions, ...taskActions];
   }, [
     candidates,
     navigate,

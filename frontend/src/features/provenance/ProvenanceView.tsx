@@ -24,6 +24,14 @@ export function ProvenanceView({ state }: { state: WorkspaceState | undefined })
 
   return (
     <div className="space-y-6">
+      {state?.recording ? <Panel title="Recorded source fingerprints" subtitle="Hashes identify private source records; their contents are not published. These are not signed attestations.">
+        <dl className="p-5 space-y-3 text-[12px] text-[var(--tf-text)]">
+          {state.recording.source_records.map((source, index) => <div key={index}>
+            <dt>{source.record} {source.run_id ?? ''}</dt>
+            <dd className="font-mono break-all">{source.sha256}</dd>
+          </div>)}
+        </dl>
+      </Panel> : null}
       <Panel
         title="Workspace configuration"
         subtitle="Configuration identifies context; execution evidence establishes results"

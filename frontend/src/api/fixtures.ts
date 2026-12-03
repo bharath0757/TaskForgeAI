@@ -361,7 +361,7 @@ export function derivePipelineStages(
 
     switch (id) {
       case 'repository_analysis': {
-        status = activeRun ? 'completed' : 'pending';
+        status = typeof activeRun?.candidate_count === 'number' || state.candidates.length > 0 ? 'completed' : 'pending';
         artifactMetadata.baseline = state.project.baseline || 'Unconfigured';
         artifactMetadata.baseline_status = state.project.baseline_status;
         logs.push(`Pinned repository: ${state.project.repository_url || 'Not configured'}`);
@@ -369,7 +369,15 @@ export function derivePipelineStages(
       }
       case 'candidate_discovery': {
         const count = activeRun?.candidate_count ?? state.candidates.length;
-        status = activeRun?.status === 'running' && count === 0 ? 'running' : count > 0 || activeRun ? 'completed' : 'pending';
+        status = count > 0 || typeof activeRun?.candidate_count === 'number'
+          ? 'completed'
+          : activeRun?.status === 'running'
+            ? 'running'
+            : activeRun?.status === 'cancelled'
+              ? 'cancelled'
+              : activeRun?.status === 'error' || activeRun?.status === 'blocked'
+                ? 'blocked'
+                : 'pending';
         artifactMetadata.discovered = count;
         logs.push(`Discovered candidates: ${count}`);
         break;
@@ -554,7 +562,7 @@ export function deriveLogsFromState(state: WorkspaceState | null): ExecutionLogE
     const msg = typeof warning === 'string' ? warning : warning.message ?? 'Workspace warning';
     entries.push({
       id: `warn-${entries.length}`,
-      timestamp: new Date().toISOString(),
+      timestamp: state.recording?.exported_at ?? new Date().toISOString(),
       level: 'warn',
       stage: 'system',
       message: msg,
@@ -564,7 +572,7 @@ export function deriveLogsFromState(state: WorkspaceState | null): ExecutionLogE
   for (const run of state.runs) {
     entries.push({
       id: `run-${run.run_id}`,
-      timestamp: run.started_at ?? new Date().toISOString(),
+      timestamp: run.finished_at ?? run.started_at ?? state.recording?.exported_at ?? new Date().toISOString(),
       level: run.status === 'error' ? 'error' : run.status === 'shortfall' ? 'warn' : 'info',
       stage: 'candidate_discovery',
       run_id: run.run_id,
@@ -577,7 +585,7 @@ export function deriveLogsFromState(state: WorkspaceState | null): ExecutionLogE
       if (gate.status === 'not_run') continue;
       entries.push({
         id: `${candidate.id}-${candidate.attempt}-${gate.name}`,
-        timestamp: candidate.created_at ?? new Date().toISOString(),
+        timestamp: candidate.created_at ?? state.recording?.exported_at ?? new Date().toISOString(),
         level:
           gate.status === 'infrastructure_error' || gate.status === 'fail'
             ? 'error'

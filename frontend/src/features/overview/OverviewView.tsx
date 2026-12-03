@@ -24,6 +24,7 @@ import {
 } from '../../lib/format';
 import { GATE_DEFINITIONS } from '../../lib/gates';
 import { useStudio } from '../../state/StudioContext';
+import { RECORDED_MODE, EXECUTION_UNAVAILABLE } from '../../api/mode';
 
 export function OverviewView({
   state,
@@ -149,6 +150,8 @@ export function OverviewView({
             <button
               type="button"
               onClick={() => setRunLaunchDialogOpen(true)}
+              disabled={RECORDED_MODE}
+              title={RECORDED_MODE ? EXECUTION_UNAVAILABLE : undefined}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--tf-accent)] px-3 py-1.5 text-[12px] font-semibold text-[var(--tf-accent-fg)] hover:bg-[var(--tf-accent-hover)]"
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />

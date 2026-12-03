@@ -51,6 +51,7 @@ export interface RunSummary {
   duration_seconds: number | null;
   candidate_count?: number | null;
   started_at?: string | null;
+  finished_at?: string | null;
 }
 
 export interface CandidateRecord {
@@ -124,7 +125,16 @@ export interface WorkspaceState {
   candidates: CandidateRecord[];
   summary: StateSummary;
   warnings: Array<string | { message?: string }>;
-  _source?: 'live' | 'demo' | 'imported';
+  _source?: 'live' | 'demo' | 'imported' | 'recorded';
+  recording?: {
+    exported_at: string;
+    execution_available: false;
+    source_records: Array<{ record: string; run_id?: string; sha256: string }>;
+    manual_harbor_trials: Array<{
+      agent: string; reward: number; started_at: string; finished_at: string;
+      fixture: string; counts_as_generated: false;
+    }>;
+  };
 }
 
 export interface OllamaModelInfo {

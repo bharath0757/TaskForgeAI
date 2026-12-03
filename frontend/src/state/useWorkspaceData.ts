@@ -14,6 +14,7 @@ import {
 } from '../api/fixtures';
 import type { LocalAIResponse, LocalAISettings, WorkspaceState } from '../api/types';
 import { useStudio } from '../state/StudioContext';
+import { RECORDED_MODE } from '../api/mode';
 
 export function useWorkspaceData() {
   const { paused, demoMode, importedState, pushToast, view } = useStudio();
@@ -30,21 +31,21 @@ export function useWorkspaceData() {
       return data;
     },
     enabled: !isVirtualSource,
-    refetchInterval: !isVirtualSource && !paused ? 5000 : false,
-    refetchOnWindowFocus: !isVirtualSource && !paused,
+    refetchInterval: !RECORDED_MODE && !isVirtualSource && !paused ? 5000 : false,
+    refetchOnWindowFocus: !RECORDED_MODE && !isVirtualSource && !paused,
   });
 
   const localAIQuery = useQuery<LocalAIResponse, Error>({
     queryKey: ['local-ai-state'],
     queryFn: getLocalAIState,
-    enabled: !(demoMode && DEMO_ENABLED_AT_BUILD),
-    refetchInterval: !(demoMode && DEMO_ENABLED_AT_BUILD) && !paused ? 5000 : false,
+    enabled: !RECORDED_MODE && !(demoMode && DEMO_ENABLED_AT_BUILD),
+    refetchInterval: !RECORDED_MODE && !(demoMode && DEMO_ENABLED_AT_BUILD) && !paused ? 5000 : false,
   });
 
   const repositoryQuery = useQuery({
     queryKey: ['repository-index'],
     queryFn: getRepositoryIndex,
-    enabled: !isVirtualSource && view === 'repository',
+    enabled: !RECORDED_MODE && !isVirtualSource && view === 'repository',
     staleTime: 30_000,
     retry: false,
   });
@@ -93,8 +94,8 @@ export function useWorkspaceData() {
     if (isVirtualSource) return;
     await Promise.all([
       stateQuery.refetch(),
-      localAIQuery.refetch(),
-      ...(view === 'repository' ? [repositoryQuery.refetch()] : []),
+      ...(!RECORDED_MODE ? [localAIQuery.refetch()] : []),
+      ...(!RECORDED_MODE && view === 'repository' ? [repositoryQuery.refetch()] : []),
     ]);
   }, [isVirtualSource, stateQuery, localAIQuery, repositoryQuery, view]);
 
@@ -156,7 +157,7 @@ export function useRunEventStream(
   }, []);
 
   useEffect(() => {
-    if (!runId || !enabled || typeof EventSource === 'undefined') {
+    if (RECORDED_MODE || !runId || !enabled || typeof EventSource === 'undefined') {
       setStatus({
         connected: false,
         reconnecting: false,

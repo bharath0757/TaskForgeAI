@@ -8,6 +8,7 @@ import type { ExecutionLogEntry, WorkspaceState } from '../../api/types';
 import { EmptyState, Panel } from '../../components/ui/Panel';
 import { Chip } from '../../components/ui/StatusBadge';
 import { useStudio } from '../../state/StudioContext';
+import { RECORDED_MODE } from '../../api/mode';
 
 export function ExecutionConsoleView({ state }: { state: WorkspaceState | undefined }) {
   const { demoMode } = useStudio();
@@ -21,8 +22,8 @@ export function ExecutionConsoleView({ state }: { state: WorkspaceState | undefi
   const logsQuery = useQuery<ExecutionLogEntry[] | null>({
     queryKey: ['execution-logs'],
     queryFn: () => getExecutionLogs(),
-    enabled: !demoMode && !streamPaused,
-    refetchInterval: !demoMode && !streamPaused ? 5000 : false,
+    enabled: !RECORDED_MODE && !demoMode && !streamPaused,
+    refetchInterval: !RECORDED_MODE && !demoMode && !streamPaused ? 5000 : false,
     retry: false,
   });
 

@@ -8,6 +8,7 @@ import type {
   TaskArtifactData,
   WorkspaceState,
 } from './types';
+import { RECORDED_MODE, EXECUTION_UNAVAILABLE } from './mode';
 
 export class ApiError extends Error {
   status: number;
@@ -29,6 +30,9 @@ async function fetchJson<T>(
   init: RequestInit = {},
   timeoutMs = DEFAULT_TIMEOUT_MS,
 ): Promise<T> {
+  if (RECORDED_MODE && url !== '/recorded-evidence.json') {
+    throw new ApiError(EXECUTION_UNAVAILABLE, 405, 'recorded_mode');
+  }
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
 
@@ -77,11 +81,14 @@ async function fetchJson<T>(
 }
 
 export async function getWorkspaceState(): Promise<WorkspaceState> {
-  const data = await fetchJson<WorkspaceState>('/api/state');
+  const data = await fetchJson<WorkspaceState>(RECORDED_MODE ? '/recorded-evidence.json' : '/api/state');
   if (!data || typeof data !== 'object' || !data.project || !Array.isArray(data.candidates) || !Array.isArray(data.runs)) {
     throw new ApiError('The evidence server returned an unexpected /api/state payload.', 502, 'invalid_schema');
   }
-  return { ...data, _source: 'live' };
+  if (RECORDED_MODE && (data._source !== 'recorded' || !data.recording || data.recording.execution_available !== false)) {
+    throw new ApiError('Recorded evidence metadata is missing or invalid.', 502, 'invalid_schema');
+  }
+  return { ...data, _source: RECORDED_MODE ? 'recorded' : 'live' };
 }
 
 export async function getLocalAIState(): Promise<LocalAIResponse> {

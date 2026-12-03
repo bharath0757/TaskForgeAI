@@ -24,6 +24,15 @@ export function HarborView({ state }: { state: WorkspaceState | undefined }) {
 
   return (
     <div className="space-y-6">
+      {state?.recording?.manual_harbor_trials.length ? (
+        <Panel title="Manual fixture history — excluded from generated-task counts" subtitle="Actual recorded manual-smoke trials; these do not establish generated-task acceptance.">
+          <ul className="p-5 space-y-2 text-[13px] text-[var(--tf-text)]">
+            {state.recording.manual_harbor_trials.map((trial) => <li key={trial.agent}>
+              {trial.agent.toUpperCase()}: reward {trial.reward.toFixed(1)}; completed {trial.finished_at}.
+            </li>)}
+          </ul>
+        </Panel>
+      ) : null}
       {/* Evaluation Contract Cards (clearly distinguishing expected vs actual) */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <section className="rounded-xl border border-[var(--tf-border)] bg-[var(--tf-surface)] p-5">

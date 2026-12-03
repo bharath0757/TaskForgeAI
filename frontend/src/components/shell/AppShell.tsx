@@ -27,6 +27,7 @@ import clsx from 'clsx';
 import { useRef } from 'react';
 import type { LocalAIResponse, WorkspaceState } from '../../api/types';
 import { DEMO_ENABLED_AT_BUILD } from '../../api/fixtures';
+import { RECORDED_MODE, EXECUTION_UNAVAILABLE } from '../../api/mode';
 import { repoShortName, shortSha } from '../../lib/format';
 import { useStudio, type ViewId } from '../../state/StudioContext';
 
@@ -108,7 +109,7 @@ export const VIEW_META: Record<
     title: 'Local AI',
     eyebrow: 'OLLAMA LOCAL RUNTIME',
     description:
-      'Configure local inference with Ollama (qwen2.5-coder:7b default). No model API keys required.',
+      'Configure local inference with Ollama (gemma4:12b default). No model API keys required.',
     navLabel: 'Local AI',
   },
 };
@@ -175,7 +176,9 @@ export function AppShell({
   const candidateCount = state?.summary?.candidates ?? 0;
   const activeRuns = state?.summary?.active ?? 0;
 
-  const backendStatus = importedState
+  const backendStatus = RECORDED_MODE
+    ? { label: 'Recorded / offline', tone: 'text-[var(--tf-secondary)]' }
+    : importedState
     ? { label: 'Imported', tone: 'text-[var(--tf-secondary)]' }
     : demoMode
       ? { label: 'Demo / Mock', tone: 'text-[var(--tf-warning)]' }
@@ -512,6 +515,8 @@ export function AppShell({
 
               <button
                 type="button"
+                disabled={RECORDED_MODE}
+                title={RECORDED_MODE ? EXECUTION_UNAVAILABLE : undefined}
                 onClick={() => setRunLaunchDialogOpen(true)}
                 className="inline-flex items-center gap-1.5 h-8 rounded-lg border border-[var(--tf-accent)] bg-[var(--tf-accent)] px-3 text-[12px] font-semibold text-[var(--tf-accent-fg)] transition-colors hover:bg-[var(--tf-accent-hover)]"
               >
@@ -533,6 +538,14 @@ export function AppShell({
 
           {/* Mode Banners (Demo / Imported / Connection Error) */}
           <div className="px-4 pt-4 lg:px-7 space-y-2.5">
+            {RECORDED_MODE ? (
+              <div role="status" className="rounded-lg border border-[var(--tf-border)] bg-[var(--tf-surface)] px-4 py-3 text-[12px] text-[var(--tf-text)]">
+                <strong>RECORDED EVIDENCE / EXECUTION OFFLINE</strong>
+                <p>{EXECUTION_UNAVAILABLE}</p>
+                <p>Snapshot exported: {state?.recording?.exported_at ?? 'Loading timestamp'}.
+                  {' '}Execution timestamps are listed with each recorded run. Manual fixtures never count as generated tasks.</p>
+              </div>
+            ) : null}
             {demoMode && DEMO_ENABLED_AT_BUILD ? (
               <div
                 role="status"
@@ -637,7 +650,9 @@ export function AppShell({
                   className="text-[11px] text-[var(--tf-muted)]"
                   title={lastSync ? `Last refresh: ${lastSync.toLocaleTimeString()}` : undefined}
                 >
-                  {demoMode
+                  {RECORDED_MODE
+                    ? 'Recorded snapshot / local engine offline'
+                    : demoMode
                     ? 'Demo preview mode'
                     : importedState
                       ? 'Imported evidence snapshot'
@@ -652,6 +667,7 @@ export function AppShell({
                 <button
                   type="button"
                   id="poll-button"
+                  disabled={RECORDED_MODE}
                   aria-pressed={paused}
                   onClick={() => setPaused(!paused)}
                   className="text-[12px] font-medium text-[var(--tf-accent)] hover:underline"
