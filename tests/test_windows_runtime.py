@@ -137,7 +137,10 @@ function uv { $global:LASTEXITCODE=0; ($args | ConvertTo-Json -Compress) | Add-C
             config = tomllib.loads((root / "configs/live.local.toml").read_text())
             self.assertEqual(config["image"], "sha256:" + "a" * 64)
             self.assertEqual(config["model"], "gemma4:12b")
+            self.assertFalse(config["ollama"]["think"])
             self.assertEqual(config["policy"]["candidate_budget"], 3)
+            self.assertEqual(config["policy"]["request_timeout"], 1200)
+            self.assertEqual(config["policy"]["timeout_seconds"], 180)
             calls = [
                 json.loads(line) for line in (root / "uv-calls.jsonl").read_text().splitlines()
             ]

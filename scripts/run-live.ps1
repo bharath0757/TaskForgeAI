@@ -1,6 +1,7 @@
 param(
     [ValidateRange(1, 20)][int]$Count = 1,
     [ValidateRange(1, 60)][int]$CandidateBudget = 3,
+    [ValidateRange(30, 3600)][int]$InferenceTimeoutSeconds = 1200,
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$')][string]$Model = 'gemma4:12b',
     [string]$PythonExecutable = ''
 )
@@ -47,6 +48,7 @@ $taskforgeConfig = Join-Path $taskforgeRoot 'configs\live.local.toml'
 $taskforgeSource = Get-Content -LiteralPath 'configs\click.toml' -Raw
 $taskforgeSource = $taskforgeSource -replace "`r`n", "`n"
 $taskforgeSource = $taskforgeSource -replace '(?m)^model = .*$', ('model = "' + $Model + '"')
+$taskforgeSource = $taskforgeSource -replace '(?m)^request_timeout = .*$', ('request_timeout = ' + $InferenceTimeoutSeconds)
 $taskforgeSource = $taskforgeSource -replace '(?m)^image = .*$', ('image = "' + $taskforgeImage + '"')
 $taskforgeSource = $taskforgeSource -replace '(?m)^repository_path = .*$', ('repository_path = "' + ($taskforgeClick -replace '\\', '/') + '"')
 $taskforgeSource = $taskforgeSource -replace '(?m)^candidate_multiplier = 3$', ("candidate_multiplier = 3`ncandidate_budget = $CandidateBudget")

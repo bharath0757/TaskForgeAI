@@ -25,6 +25,10 @@ usage and source hash are recorded in ollama-structured-verification.json. This
 fixture verifies the adapter only; accepted generated tasks remain zero and full
 Click regression plus G01–G12 validation remain outstanding.
 
+The live helper now offers a bounded 1200-second model-request timeout by default
+through `-InferenceTimeoutSeconds`; the separate validation timeout remains 180
+seconds. Its command-double configuration test passes, along with pinned Ruff.
+
 - Completed and verified: repository audit; exact upstream ancestor recovery;
   byte-preserving shared baseline; original workspace preserved.
 - Completed and verified: API 1.0.0 contract published as an additive specification.

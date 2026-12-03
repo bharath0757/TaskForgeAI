@@ -83,3 +83,9 @@ context 4096 and thinking disabled, and records actual version/digest/usage.
 longer require historical Ollama 0.35.0. Optional `ollama.think` is a boolean or
 null; null omits the parameter for existing configurations. The Click config
 sets it false. Four focused transport/configuration tests and pinned Ruff pass.
+
+The live helper defaults `-InferenceTimeoutSeconds` to 1200 (allowed 30–3600),
+based on the observed 4.65 output tokens/second. It applies this only to model
+request timeout; validation timeout remains 180 seconds. The Windows helper
+command-double test verifies the generated configuration and passes. This is
+helper verification, not evidence of a successful full generation run.

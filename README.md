@@ -97,6 +97,10 @@ The helper starts the installed Ollama daemon on loopback if it is not already
 reachable, then checks the selected model. It does not change the model directory
 or download models automatically. Startup failures point to `.taskforge/live/` logs.
 It defaults to `gemma4:12b`; use `-Model <installed-model>` to select another model.
+Model requests in this helper have a 1200-second bound, adjustable with
+`-InferenceTimeoutSeconds` (30–3600). The measured adapter rate was 4.65 output
+tokens per second; full tests and patches may need longer than the small smoke.
+The separate validation timeout remains 180 seconds.
 
 The helper checks model/engine readiness, installs tools, clones Click into the
 sibling `click` directory, resolves the baseline, builds the trusted validation
