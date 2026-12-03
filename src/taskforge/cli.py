@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -22,10 +21,20 @@ from taskforge.validation import validate
 
 
 def doctor(config: Config) -> dict[str, Any]:
+    provider_check: dict[str, Any] = {"ok": config.provider == "mock", "mode": config.provider}
+    if config.provider == "ollama":
+        from taskforge.providers import OllamaClient
+        status = OllamaClient(config.ollama).status(config.model)
+        provider_check.update(ok=status["ready"], local_ai=status)
+    elif config.provider == "http":
+        try:
+            provider_for(config)
+            provider_check["ok"] = True
+        except ContractError as exc:
+            provider_check["detail"] = str(exc)
     checks: dict[str, Any] = {"python": {"ok": sys.version_info >= (3, 12), "version": sys.version.split()[0]},
                               "baseline": {"ok": bool(config.baseline), "status": config.baseline_status},
-                              "provider": {"ok": config.provider == "mock" or bool(os.getenv("TASKFORGE_API_KEY")),
-                                           "mode": config.provider},
+                              "provider": provider_check,
                               "image": {"ok": bool(config.image)}}
     for name, command in (("git", ["git", "--version"]), ("docker", ["docker", "info", "--format", "{{.ServerVersion}}"]),
                           ("harbor", ["harbor", "--version"]), ("uv", ["uv", "--version"])):
@@ -41,7 +50,7 @@ def doctor(config: Config) -> dict[str, Any]:
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="taskforge", description="TaskForge AI · GB Solutions")
     commands = root.add_subparsers(dest="command", required=True)
-    for command in ("doctor", "analyze", "discover", "generate", "validate", "benchmark", "report", "resume", "fixture", "serve"):
+    for command in ("doctor", "local-ai", "analyze", "discover", "generate", "validate", "benchmark", "report", "resume", "fixture", "serve"):
         sub = commands.add_parser(command)
         sub.add_argument("--config", type=Path, default=Path("configs/click.toml"))
         sub.add_argument("--json", action="store_true", help="Machine-readable output")
@@ -52,7 +61,7 @@ def parser() -> argparse.ArgumentParser:
             sub.add_argument("--output", type=Path)
         if command in ("discover", "generate"):
             sub.add_argument("--count", type=int, default=3)
-            sub.add_argument("--provider", choices=("mock", "http"))
+            sub.add_argument("--provider", choices=("ollama", "mock", "http"))
             sub.add_argument("--model")
         if command == "generate":
             sub.add_argument("--dry-run", action="store_true")
@@ -94,13 +103,21 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "doctor":
             result = doctor(config)
             code = 0 if result["ready"] else 2
+        elif args.command == "local-ai":
+            from taskforge.providers import OllamaClient
+            result = OllamaClient(config.ollama).status(config.model)
+            code = 0 if result["ready"] else 2
         elif args.command == "analyze":
             result = index_repository(config)
             write_json(Path(config.output) / "analysis.json", result)
         elif args.command == "discover":
             if not 1 <= args.count <= 20:
                 raise ContractError("count must be 1..20")
-            candidates, rejected = discover(provider_for(config), index_repository(config), args.count)
+            provider = provider_for(config)
+            try:
+                candidates, rejected = discover(provider, index_repository(config), args.count)
+            finally:
+                write_json(Path(config.output) / "discovery_usage.json", provider.history)
             result = {"candidates": jsonable(candidates), "rejected": rejected, "mock": config.provider == "mock"}
             write_json(Path(config.output) / "discovery.json", result)
         elif args.command == "generate":

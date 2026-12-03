@@ -76,6 +76,7 @@ class RepositoryCase(unittest.TestCase):
         self.addCleanup(self.work.cleanup)
         self.path = Path(self.work.name)
         self.config = Config(repository_path=str(self.repo_path), baseline=self.sha,
+                             provider="mock", model="deterministic-v1",
                              output=str(self.path / "evidence"), image="sha256:" + "1" * 64)
 
     def live_bundle(self) -> Bundle:
@@ -181,6 +182,29 @@ class RepositoryCase(unittest.TestCase):
         apply_patch(destination, self.bundle.patch.diff, "src/click")
         self.assertIn("taskforge_demo_identity", (destination / "src/click/__init__.py").read_text())
         self.assertNotIn("taskforge_demo_identity", self.repository.read("src/click/__init__.py"))
+
+    def test_parallel_generation_preserves_independent_contexts(self) -> None:
+        import threading
+        from types import SimpleNamespace
+        provider = MockProvider()
+        provider.settings = SimpleNamespace(concurrency=2)
+        rendezvous = threading.Barrier(2)
+        original = provider.complete
+        requests = {}
+
+        def capture(stage, payload):
+            requests[stage] = payload
+            if stage in ("tests", "patch"):
+                rendezvous.wait(timeout=5)
+            return original(stage, payload)
+
+        with patch.object(provider, "complete", side_effect=capture):
+            bundle = generate_bundle(provider, self.repository, self.index,
+                                     self.candidates[0], "src/click")
+        self.assertTrue(bundle.mock)
+        self.assertNotIn("tests", requests["patch"])
+        self.assertNotIn("patch", requests["tests"])
+        self.assertNotIn("reference_patch", requests["tests"])
 
     def test_generated_source_is_not_executed_on_host(self) -> None:
         diff = self.bundle.patch.diff.replace("return value.strip() if strip else value",
@@ -345,9 +369,11 @@ class RepositoryCase(unittest.TestCase):
         self.assertEqual(json.loads(out.getvalue())["baseline"], self.sha)
 
     def test_cli_missing_baseline_is_clear_error(self) -> None:
+        config_path = self.path / "missing-baseline.toml"
+        config_path.write_text('baseline=""\n', encoding="utf-8")
         out = io.StringIO()
         with redirect_stderr(out):
-            code = main(["analyze", "--json"])
+            code = main(["analyze", "--config", str(config_path), "--json"])
         self.assertEqual(code, 2)
         self.assertIn("baseline", json.loads(out.getvalue())["error"])
 

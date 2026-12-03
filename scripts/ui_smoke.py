@@ -32,6 +32,7 @@ VIEWS = {
     "mutations": "Mutation testing",
     "harbor": "Harbor evaluations",
     "provenance": "Reproducibility & provenance",
+    "local-ai": "Local AI",
 }
 
 
@@ -139,7 +140,33 @@ def main() -> None:
     completed: list[str] = []
     with tempfile.TemporaryDirectory(prefix="taskforge-ui-test-") as temporary:
         evidence = Path(temporary) / "evidence"
-        server = make_server(Config(output=str(evidence)), 0, test_probe)
+        local_fixture = {"online": True}
+
+        def local_probe(config: Config) -> dict[str, Any]:
+            """Explicit UI test double, never contacts Ollama or inspects host hardware."""
+            online = local_fixture["online"]
+            models = [{"name": name, "size_bytes": 1024, "digest": f"ui-test-only-{size}",
+                       "details": {"parameter_size": size, "quantization_level": "UI_FIXTURE"}}
+                      for name, size in (("qwen2.5-coder:7b", "7B"), ("qwen2.5-coder:14b", "14B"))]
+            installed = online and any(model["name"] == config.model for model in models)
+            return {
+                "backend": "ollama", "endpoint": config.ollama.endpoint,
+                "reachable": online, "ready": installed,
+                "version": "ui-test-fixture" if online else None,
+                "selected_model": {"name": config.model, "installed": installed,
+                                   "loaded": False, "size_bytes": 1024 if installed else None,
+                                   "digest": "ui-test-only-selected" if installed else None,
+                                   "details": {}},
+                "installed_models": models if online else [], "active_models": [],
+                "hardware": {"detected": False, "ram_total_bytes": None,
+                             "ram_available_bytes": None, "gpus": [],
+                             "recommendation": "UI TEST ONLY: hardware detection was not executed."},
+                "errors": [] if online else [{"code": "ui_test_offline",
+                                               "message": "UI TEST ONLY: simulated disconnected runtime."}],
+                "checked_at": "2026-12-02T00:00:00Z",
+            }
+
+        server = make_server(Config(output=str(evidence)), 0, test_probe, local_probe=local_probe)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         page: Page | None = None
@@ -166,8 +193,9 @@ def main() -> None:
 
                     for view in VIEWS:
                         navigate(page, view)
+                    navigate(page, "provenance")
                     expect(page.get_by_role("heading", name="No artifact identities yet")).to_be_visible()
-                    completed.append("All seven desktop navigation views")
+                    completed.append("All eight desktop navigation views")
 
                     candidate = write_fixture(evidence)
                     with page.expect_response(lambda response: response.url.endswith("/api/state")):
@@ -219,19 +247,65 @@ def main() -> None:
                     expect(workflow_button).to_be_focused()
                     completed.append("Workflow guide and keyboard dismissal")
 
+                    navigate(page, "local-ai")
+                    # Resume polling so asynchronous model probes can update naturally.
+                    page.get_by_role("button", name="Resume updates", exact=True).click()
+                    expect(page.get_by_text("Ready for inference", exact=True)).to_be_visible()
+                    expect(page.get_by_label("Model for next run", exact=True)).to_have_value("qwen2.5-coder:7b")
+                    expect(page.get_by_role("heading", name="Machine profile", exact=True)).to_be_visible()
+                    expect(page.locator('input[type="password"]')).to_have_count(0)
+                    expect(page.get_by_text("No actual inference statistics yet", exact=True)).to_be_visible()
+                    model_row = page.get_by_role("row").filter(has_text="qwen2.5-coder:14b")
+                    model_row.get_by_role("button", name="Use this model", exact=True).click()
+                    expect(page.get_by_label("Model for next run", exact=True)).to_have_value("qwen2.5-coder:14b")
+                    expect(page.locator("#local-pending")).to_have_text("Unsaved changes")
+                    page.get_by_label("Request timeout (seconds)", exact=True).fill("360")
+                    with page.expect_response(lambda response: response.url.endswith("/api/local-ai/settings")) as saved:
+                        page.get_by_role("button", name="Save for next run", exact=True).click()
+                    assert saved.value.status == 200
+                    assert saved.value.request.headers.get("x-taskforge-token"), "Settings write must include CSRF token"
+                    expect(page.get_by_text("Settings saved for subsequent CLI runs. Ongoing generation is unchanged.", exact=True)).to_be_visible()
+                    saved_settings = json.loads((evidence / "local-ai-settings.json").read_text(encoding="utf-8"))
+                    assert saved_settings["model"] == "qwen2.5-coder:14b"
+                    assert saved_settings["policy"]["request_timeout"] == 360
+                    expect(page.get_by_text("Ready for inference", exact=True)).to_be_visible()
+                    page.screenshot(path=str(ARTIFACTS / "desktop-local-ai.png"), full_page=True)
+                    completed.append("Local AI inventory, honest unavailable stats, model switching, settings persistence and CSRF header")
+
+                    endpoint = f"http://127.0.0.1:{server.server_port}"
+                    denied = page.request.post(endpoint + "/api/local-ai/test", data={},
+                                               headers={"Origin": endpoint, "Content-Type": "application/json"})
+                    assert denied.status == 403, "Missing CSRF token must be rejected"
+                    local_fixture["online"] = False
+                    with page.expect_response(lambda response: response.url.endswith("/api/local-ai/test")) as tested:
+                        page.get_by_role("button", name="Test connection", exact=True).click()
+                    assert tested.value.status == 200
+                    expect(page.get_by_text("Ollama is not connected", exact=True)).to_be_visible()
+                    expect(page.get_by_role("heading", name="Model inventory unavailable", exact=True)).to_be_visible()
+                    page.screenshot(path=str(ARTIFACTS / "desktop-local-ai-offline.png"), full_page=True)
+                    local_fixture["online"] = True
+                    page.get_by_role("button", name="Test connection", exact=True).click()
+                    expect(page.get_by_text("Ready for inference", exact=True)).to_be_visible()
+                    page.get_by_role("button", name="Pause updates", exact=True).click()
+                    completed.append("Local AI connection test, offline/recovered states and missing-token rejection")
+
                     page.set_viewport_size({"width": 375, "height": 812})
                     for view in VIEWS:
                         navigate(page, view, mobile=True)
                         no_page_overflow(page, view)
                     navigate(page, "overview", mobile=True)
                     page.screenshot(path=str(ARTIFACTS / "mobile-overview.png"), full_page=True)
+                    navigate(page, "local-ai", mobile=True)
+                    expect(page.get_by_label("Concurrent requests", exact=True)).to_have_value("1")
+                    no_page_overflow(page, "local-ai-form")
+                    page.screenshot(path=str(ARTIFACTS / "mobile-local-ai.png"), full_page=True)
                     navigate(page, "candidates", mobile=True)
                     candidate_button.click()
                     expect(detail).to_be_visible()
                     no_page_overflow(page, "candidate-dialog")
                     page.screenshot(path=str(ARTIFACTS / "mobile-candidate-detail.png"), full_page=True)
                     page.keyboard.press("Escape")
-                    completed.append("375px mobile navigation, all-view overflow, and candidate dialog")
+                    completed.append("375px mobile navigation, all-eight-view overflow, Local AI form, and candidate dialog")
 
                     assert not browser_errors, "Browser errors: " + "\n".join(browser_errors)
                     completed.append("No JavaScript page errors or console errors")

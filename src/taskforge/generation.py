@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import difflib
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from taskforge.models import (Bundle, Candidate, ContractError, FeatureTests, Mutant, Patch,
@@ -51,11 +52,24 @@ def generate_bundle(provider: Provider, repository: Repository, index: dict[str,
         "criterion_schema": {"id": "AC-1", "behavior": "observable requirement"}}))
     common = {"specification": jsonable(spec), "context": context}
     # Fresh payloads, no shared chat transcript. Never append test output to patch requests.
-    tests = parse(FeatureTests, provider.complete("tests", {
-        **common, "response": contract_hint(FeatureTests),
-        "traceability_format": {"AC-1": ["test_behavior"]}}))
-    patch = parse(Patch, provider.complete("patch", {
-        **common, "allowed_source_directory": source_dir, "response": contract_hint(Patch)}))
+    def request_tests() -> FeatureTests:
+        return parse(FeatureTests, provider.complete("tests", {
+            **common, "response": contract_hint(FeatureTests),
+            "traceability_format": {"AC-1": ["test_behavior"]}}))
+
+    def request_patch() -> Patch:
+        return parse(Patch, provider.complete("patch", {
+            **common, "allowed_source_directory": source_dir, "response": contract_hint(Patch)}))
+
+    settings = getattr(provider, "settings", None)
+    if getattr(settings, "concurrency", 1) > 1:
+        # Only these independent stages overlap. Neither receives the other's output.
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            tests_job = workers.submit(request_tests)
+            patch_job = workers.submit(request_patch)
+            tests, patch = tests_job.result(), patch_job.result()
+    else:
+        tests, patch = request_tests(), request_patch()
     mutant_response = provider.complete("mutants", {
         **common, "reference_patch": jsonable(patch), "allowed_source_directory": source_dir,
         "response": {"mutants": [contract_hint(Mutant)]}, "count": mutant_count,

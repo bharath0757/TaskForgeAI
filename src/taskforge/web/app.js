@@ -10,7 +10,8 @@
     gates: ["Quality gates", "TWELVE CHECKS. NO SHORTCUTS.", "A task qualifies only when every mandatory gate passes for the same artifacts."],
     mutations: ["Mutation testing", "TEST THE TESTS", "Inspect how selected incorrect implementations are detected by feature tests."],
     harbor: ["Harbor evaluations", "VERIFY THE EVALUATION CONTRACT", "Inspect completed Oracle and NOP trials. An infrastructure error is never a valid NOP result."],
-    provenance: ["Reproducibility & provenance", "EVERY RESULT HAS A STARTING POINT", "Trace repository identity, generation configuration, and the artifacts behind each decision."]
+    provenance: ["Reproducibility & provenance", "EVERY RESULT HAS A STARTING POINT", "Trace repository identity, generation configuration, and the artifacts behind each decision."],
+    "local-ai": ["Local AI", "YOUR MODELS. YOUR MACHINE.", "Configure local inference with Ollama. No paid model API required; your hardware supplies the compute."]
   };
   const gateNames = ["Artifact contracts", "Candidate novelty", "Baseline regression", "Feature fail-before", "Patch applicability", "Feature pass-after", "Post-patch regression", "Mutation testing", "Requirement alignment", "Security & leakage", "Repeatability", "Harbor Oracle & NOP"];
   const gateDescriptions = ["Strict schemas and valid artifact boundaries", "Repository-informed review of new behavior", "Original functionality passes unchanged", "New criteria fail through assertions", "The patch applies and changes declared files", "Required behavior passes after implementation", "Existing tests still pass after the patch", "Plausible incorrect variants are caught", "Every criterion maps to asserting tests", "Static restrictions and leakage review", "Clean repeated executions agree", "Completed rewards: Oracle 1.0, NOP 0.0"];
@@ -24,6 +25,14 @@
   let inFlight = false;
   let previousPayload = "";
   let lastSync = null;
+  let localAI = null;
+  let localDraft = null;
+  let localDirty = false;
+  let localBusy = false;
+  let localInFlight = false;
+  let localError = "";
+  let localNotice = "";
+  let localPayload = "";
 
   function element(tag, className, text) {
     const result = document.createElement(tag);
@@ -229,6 +238,188 @@
     page.append(artifacts);return page;
   }
 
+  function bytes(value) {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) return "Not detected";
+    const amount = Number(value);
+    return amount >= 1024 ** 3 ? `${(amount / 1024 ** 3).toFixed(1)} GiB` : `${(amount / 1024 ** 2).toFixed(0)} MiB`;
+  }
+  function actualStat(value, suffix = "") {
+    return value === null || value === undefined || !Number.isFinite(Number(value)) ? "—" : `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(Number(value))}${suffix}`;
+  }
+  function updateLocalNotice() {
+    const save = $("#local-save");
+    if (save) { save.disabled = localBusy || !localDirty; save.textContent = localBusy ? "Saving settings…" : "Save for next run"; }
+    const indicator = $("#local-pending");
+    if (indicator) indicator.textContent = localBusy ? "Saving…" : localDirty ? "Unsaved changes" : "Settings saved";
+    for(const control of document.querySelectorAll("#local-settings-form input, #local-settings-form select"))control.disabled=localBusy;
+  }
+  function setDraft(path, value) {
+    if (!localDraft) return;
+    if (path.length === 1) localDraft[path[0]] = value;
+    else localDraft[path[0]][path[1]] = value;
+    localDirty = true; localNotice = ""; updateLocalNotice();
+  }
+  function settingField(label, path, options = {}) {
+    const wrapper = element("div", `ai-field${options.wide ? " ai-field-wide" : ""}`);
+    const id = `local-${path.join("-")}`;
+    const caption = element("label", "", label); caption.htmlFor = id;
+    const value = path.length === 1 ? localDraft?.[path[0]] : localDraft?.[path[0]]?.[path[1]];
+    let control;
+    if (options.choices) {
+      control = element("select");
+      for (const [key, text] of options.choices) { const option = element("option", "", text); option.value = key; control.append(option); }
+      control.value = shown(value, "");
+    } else {
+      control = element("input"); control.type = options.type || "number";
+      if (options.type === "checkbox") control.checked = Boolean(value);
+      else control.value = shown(value, "");
+      for (const key of ["min", "max", "step"]) if (options[key] !== undefined) control[key] = String(options[key]);
+      if (options.type !== "checkbox") control.required = true;
+    }
+    control.id = id; control.name = path.join("."); control.disabled=localBusy;
+    if (options.hint) control.setAttribute("aria-describedby", `${id}-hint`);
+    control.addEventListener(options.choices || options.type === "checkbox" ? "change" : "input", () => {
+      let next = control.value;
+      if (options.type === "checkbox") next = control.checked;
+      else if (!options.choices && options.type !== "text" && options.type !== "url") next = control.value === "" ? "" : Number(control.value);
+      setDraft(path, next);
+    });
+    append(wrapper, caption, control);
+    if (options.hint) { const hint = element("small", "", options.hint); hint.id = `${id}-hint`; wrapper.append(hint); }
+    return wrapper;
+  }
+  function localSettingsPanel() {
+    const marker = chip(localDirty ? "Unsaved changes" : "Settings saved"); marker.id = "local-pending";
+    const box = panel("Inference settings", "Saved changes apply to subsequent CLI runs. Ongoing runs keep their configuration.", marker);
+    const form = element("form", "ai-settings"); form.id = "local-settings-form";
+    const installed = new Set((localAI.status?.installed_models || []).map(model => model.name));
+    const names = [...new Set([localDraft.model, "qwen2.5-coder:7b", "qwen2.5-coder:14b", "qwen3-coder:30b", ...installed])].filter(Boolean);
+    const choices = names.map(name => [name, `${name}${installed.has(name) ? " · installed" : " · not installed"}`]);
+    const fields = element("div", "ai-form-grid");
+    append(fields,
+      settingField("Model for next run", ["model"], {choices, wide:true, hint:"7B is the default. Larger models require more memory; installation is a separate terminal action."}),
+      settingField("Ollama endpoint", ["ollama","endpoint"], {type:"url", wide:true, hint:"Loopback only. The dashboard never forwards requests to an external model API."}),
+      settingField("Request timeout (seconds)", ["policy","request_timeout"], {min:1, max:3600, step:1}),
+      settingField("Retry limit", ["policy","request_retries"], {min:0, max:5, step:1}),
+      settingField("Concurrent requests", ["ollama","concurrency"], {min:1, max:4, step:1, hint:"Start with 1 to limit memory pressure."}),
+      settingField("Context window (tokens)", ["ollama","context_window"], {min:4096, max:262144, step:1, hint:"Reserve output tokens plus at least 1,024 tokens for the prompt."}),
+      settingField("Maximum output tokens", ["policy","max_output_tokens"], {min:1, max:32768, step:1}),
+      settingField("Temperature", ["ollama","temperature"], {min:0, max:2, step:.05}),
+      settingField("Top-p", ["ollama","top_p"], {min:.01, max:1, step:.01}),
+      settingField("Seed", ["ollama","seed"], {min:0, max:2147483647, step:1}),
+      settingField("Keep model loaded", ["ollama","keep_alive"], {type:"text", hint:"Ollama duration, for example 5m or 10m."}),
+      settingField("Stream inference responses", ["ollama","stream"], {type:"checkbox", hint:"Progress statistics can update while inference runs."})
+    );
+    const actions = element("div", "ai-form-actions");
+    const reset = button("Discard changes", () => {localDraft=structuredClone(localAI.settings);localDirty=false;localNotice="Unsaved changes discarded.";render();}, "button");
+    reset.disabled = localBusy;
+    const save = element("button", "button primary", localBusy ? "Saving settings…" : "Save for next run"); save.id="local-save";save.type="submit";save.disabled=localBusy||!localDirty;
+    append(actions,element("p", "", "Provider: local Ollama · no model API key"),reset,save);
+    append(form,fields,actions);
+    form.addEventListener("submit", event => {event.preventDefault();if(form.reportValidity())saveLocalSettings();});
+    box.append(form);return box;
+  }
+  function localHardwarePanel() {
+    const hardware=localAI.status?.hardware||{};
+    const box=panel("Machine profile", "Detected on the computer running TaskForge", chip(hardware.detected?"Detected":"Unavailable"));
+    const body=element("div","panel-body");
+    append(body,valuePair("System memory",bytes(hardware.ram_total_bytes)),valuePair("Available memory",bytes(hardware.ram_available_bytes)));
+    const gpus=Array.isArray(hardware.gpus)?hardware.gpus:[];
+    if(gpus.length){for(const gpu of gpus)append(body,element("div","repo-divider"),element("h3","ai-device-name",shown(gpu.name,"Detected GPU")),valuePair("GPU memory",bytes(gpu.memory_total_bytes)),valuePair("Free GPU memory",bytes(gpu.memory_free_bytes)));}
+    else append(body,valuePair("GPU information","Not detected"));
+    const recommendation=element("div","ai-recommendation");append(recommendation,element("span","tiny-label","HARDWARE GUIDANCE"),element("p","",shown(hardware.recommendation,"Hardware capacity could not be established. Start with the 7B model and one concurrent request, then observe actual memory use and latency.")));
+    body.append(recommendation);box.append(body);return box;
+  }
+  function modelOptionsPanel() {
+    const box=panel("Choose a starting model", "Guidance, not a claim that a model fits your hardware");
+    const body=element("div","ai-model-options");
+    const selected=localDraft?.model;
+    for(const [name,tier,description] of [["qwen2.5-coder:7b","DEFAULT","Start here for local code generation. Verify output quality with every gate."],["qwen2.5-coder:14b","OPTIONAL","A larger alternative when memory and observed latency allow it."],["qwen3-coder:30b","ADVANCED","Use only after checking available memory and testing actual inference."]]){
+      const card=element("div",`ai-model-option${selected===name?" selected":""}`);
+      append(card,element("span","tiny-label",tier),element("h3","",name),element("p","",description));
+      const choose=button(selected===name?(localDirty?"Selected in editor":"Configured model"):"Select model",()=>{setDraft(["model"],name);render();},"text-button");choose.disabled=localBusy;card.append(choose);body.append(card);
+    }
+    box.append(body);return box;
+  }
+  function installedModelsPanel() {
+    const status=localAI.status||{};const models=status.installed_models||[];
+    const box=panel("Installed models", "Model inventory reported by your local Ollama instance",chip(`${models.length} installed`));
+    if(!status.reachable)box.append(empty("Model inventory unavailable","Ollama could not be reached. Start the local Ollama service, then test the connection. No models are downloaded from this page."));
+    else if(!models.length)box.append(empty("No local models found","Install a model from your terminal, then test the connection again. Start with: ollama pull qwen2.5-coder:7b"));
+    else box.append(table(["Model","Size on disk","Digest","Configuration"],models.map(model=>[
+      append(element("div"),element("span","table-main",model.name),element("small","table-secondary",[model.details?.parameter_size,model.details?.quantization_level].filter(Boolean).join(" · "))),
+      bytes(model.size_bytes),element("code","ai-digest",shown(model.digest)),
+      localDraft.model===model.name?chip(localDirty?"Selected in editor":"Configured",true):button("Use this model",()=>{setDraft(["model"],model.name);render();},"text-button")
+    ]),"Installed Ollama models"));return box;
+  }
+  function localAIView() {
+    const page=element("div","section-stack");
+    if(localError){const error=element("div","notice error",localError);error.setAttribute("role","alert");page.append(error);}
+    if(!localAI){page.append(empty("Connecting to Local AI settings","Reading your local runtime configuration. Other workspace views remain available."));return page;}
+    if(localNotice){const notice=element("div","notice info",localNotice);notice.setAttribute("role","status");page.append(notice);}
+    const status=localAI.status||{},model=status.selected_model||{},stats=localAI.stats||{};
+    const checking=Boolean(localAI.checking);
+    const runtimeState=checking?"Checking connection":status.ready?"Ready for inference":status.reachable?"Model not ready":"Ollama offline";
+    const hero=element("section","ai-hero");
+    const symbol=element("div","ai-chip-symbol","◇");symbol.setAttribute("aria-hidden","true");
+    const heroText=append(element("div","ai-hero-copy"),element("p","eyebrow","LOCAL INFERENCE RUNTIME"),element("h2","","Ollama, on your terms."),element("p","","Your coding model runs locally. No model API subscription or key is required. Electricity, hardware, and initial model downloads still use resources."));
+    const test=button(checking?"Checking connection…":"Test connection",testLocalConnection,"button primary");test.id="local-test";test.disabled=checking||localBusy;
+    const actions=append(element("div","ai-hero-actions"),badge(checking?"pending":status.ready?"pass":"blocked",runtimeState),test);
+    append(hero,symbol,heroText,actions);page.append(hero);
+    const current=element("div","ai-runtime-strip");append(current,valuePair("Configured model",shown(model.name,localAI.settings.model),true),valuePair("Runtime version",shown(status.version,"Unavailable")),valuePair("Loaded in memory",status.reachable?(model.loaded?"Yes":"No"):"Unknown"),valuePair("Last connection check",stamp(status.checked_at)));page.append(current);
+    if(!checking&&!status.reachable){const notice=element("div","notice");append(notice,element("strong","","Ollama is not connected"),element("p","","Start Ollama on this computer and verify the loopback endpoint. You can edit settings while offline; generation cannot run until the runtime and selected model are available."));page.append(notice);}
+    else if(!checking&&!model.installed){const notice=element("div","notice");append(notice,element("strong","","The configured model is not installed"),element("p","",`Install ${shown(localAI.settings.model,"your model")} in your terminal, or select an installed model below. Saving settings does not download a model.`));page.append(notice);}
+    for(const error of status.errors||[]){const notice=element("div","notice error");append(notice,element("strong","",shown(error.code,"Runtime error")),element("p","",shown(error.message)));page.append(notice);}
+    page.append(metrics([
+      {title:"Inference requests",value:stats.available?actualStat(stats.requests):"—",note:stats.available?`${actualStat(stats.failures)} recorded failures`:"No actual inference statistics yet",icon:"↗"},
+      {title:"Generated tokens",value:stats.available?actualStat(stats.completion_tokens):"—",note:"Token counts reported by the runtime",icon:"{ }"},
+      {title:"Generation speed",value:stats.available?actualStat(stats.tokens_per_second," t/s"):"—",note:"Observed throughput, not an estimate",icon:"≈"},
+      {title:"Last request duration",value:stats.available?duration(stats.last_duration_seconds):"—",note:stats.available?shown(stats.current_stage,"No current stage"):"Waiting for a real generation request",icon:"◷"}
+    ]));
+    if(stats.available){const activity=element("div","ai-activity");append(activity,element("span","small-dot"),element("span","",`${shown(stats.state,"Idle")} · ${shown(stats.model,"No model recorded")} · ${number(stats.active_requests)} active request(s)`),element("span","muted",`Updated ${stamp(stats.updated_at)}`));page.append(activity);}
+    const columns=element("div","ai-columns");const left=element("div"),right=element("div");append(left,localSettingsPanel(),installedModelsPanel());append(right,localHardwarePanel(),modelOptionsPanel());append(columns,left,right);page.append(columns);
+    const note=element("p","ai-footnote","Statistics come from actual local inference records. A connection test checks runtime availability and installed models; it is not a generated task or benchmark result.");page.append(note);return page;
+  }
+  async function refreshLocalAI(manual=false) {
+    if(localInFlight||localBusy||paused&&!manual)return;
+    localInFlight=true;
+    const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);
+    try{
+      const response=await fetch("/api/local-ai",{cache:"no-store",headers:{"Accept":"application/json"},signal:controller.signal});
+      if(!response.ok)throw new Error(`Local AI settings are unavailable (HTTP ${response.status}).`);
+      const data=await response.json();if(!data?.settings?.ollama||!data?.settings?.policy||!data.csrf_token)throw new Error("The Local AI server returned an unexpected response.");
+      const serialized=JSON.stringify(data);const changed=serialized!==localPayload;localPayload=serialized;localAI=data;localError="";
+      if(!localDraft||!localDirty)localDraft=structuredClone(data.settings);
+      if(currentView==="local-ai"&&(changed||manual))render();
+    }catch(error){localError=error.name==="AbortError"?"The Local AI settings request timed out. Check the local server and retry.":error.message;if(currentView==="local-ai")render();}
+    finally{clearTimeout(timer);localInFlight=false;}
+  }
+  async function localPost(route,body) {
+    if(!localAI?.csrf_token)throw new Error("Local AI settings have not loaded. Refresh before saving.");
+    const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);
+    try{
+      const response=await fetch(`/api/local-ai/${route}`,{method:"POST",headers:{"Content-Type":"application/json","X-TaskForge-Token":localAI.csrf_token},body:JSON.stringify(body),signal:controller.signal});
+      let data;try{data=await response.json();}catch{throw new Error(`The Local AI server returned HTTP ${response.status}.`);}
+      if(!response.ok)throw new Error(typeof data.error==="string"?data.error:`Local AI request failed (HTTP ${response.status}).`);
+      if(!data?.settings?.ollama||!data.csrf_token)throw new Error("The Local AI response could not be verified.");
+      return data;
+    }catch(error){if(error.name==="AbortError")throw new Error("The local action timed out. Its result is unconfirmed; refresh settings before trying again.");throw error;}
+    finally{clearTimeout(timer);}
+  }
+  async function saveLocalSettings() {
+    if(localBusy||!localDirty)return;localBusy=true;localError="";localNotice="";updateLocalNotice();
+    const submitted=structuredClone(localDraft);submitted.provider="ollama";
+    try{localAI=await localPost("settings",submitted);localDraft=structuredClone(localAI.settings);localDirty=false;localNotice="Settings saved for subsequent CLI runs. Ongoing generation is unchanged.";}
+    catch(error){localError=error.message;}
+    finally{localBusy=false;render();}
+  }
+  async function testLocalConnection() {
+    if(localBusy)return;localBusy=true;localError="";localNotice="";render();
+    try{localAI=await localPost("test",{});localNotice="Connection check requested. Status will update when the local probe completes.";}
+    catch(error){localError=error.message;}
+    finally{localBusy=false;render();}
+  }
+
   function showCandidate(candidate) {
     $("#candidate-title").textContent=shown(candidate.title,candidate.id);
     const detail=$("#candidate-detail");detail.replaceChildren();
@@ -248,7 +439,7 @@
     if(!state)return;
     const focused=document.activeElement?.id;
     const position=document.activeElement instanceof HTMLInputElement?document.activeElement.selectionStart:null;
-    const builders={overview,runs:runView,candidates:candidateView,gates:gateView,mutations:mutationView,harbor:harborView,provenance:provenanceView};
+    const builders={overview,runs:runView,candidates:candidateView,gates:gateView,mutations:mutationView,harbor:harborView,provenance:provenanceView,"local-ai":localAIView};
     const next=builders[currentView]();next.classList.add("view-transition");content.replaceChildren(next);content.setAttribute("aria-busy","false");
     $("#nav-run-count").textContent=String(number(state.summary?.runs));$("#nav-candidate-count").textContent=String(number(state.summary?.candidates));
     const warnings=$("#warnings");warnings.replaceChildren();for(const warning of state.warnings||[]){warnings.append(element("div","notice",typeof warning==="string"?warning:shown(warning.message,"Evidence could not be read.")));}
@@ -258,7 +449,7 @@
     const requested=location.hash.replace(/^#/,"");currentView=Object.hasOwn(views,requested)?requested:"overview";
     const [title,eyebrow,description]=views[currentView];$("#page-title").textContent=title;$("#page-eyebrow").textContent=eyebrow;$("#page-description").textContent=description;$("#breadcrumb-view").textContent=currentView==="overview"?"Overview":title;document.title=`TaskForge AI · ${title}`;
     for(const link of document.querySelectorAll("[data-view]")){if(link.dataset.view===currentView)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");}
-    $("#sidebar").classList.remove("open");$("#menu-button").setAttribute("aria-expanded","false");render();
+    $("#sidebar").classList.remove("open");$("#menu-button").setAttribute("aria-expanded","false");render();if(currentView==="local-ai")refreshLocalAI(true);
   }
   function updateSync(){
     $("#sync-status").textContent=paused?"Automatic updates paused":lastSync?"Live evidence · updates every 5s":"Connecting to evidence…";
@@ -281,8 +472,8 @@
     }finally{clearTimeout(timer);inFlight=false;$("#refresh-button").disabled=false;}
   }
   $("#workflow-button").addEventListener("click",showWorkflow);
-  $("#refresh-button").addEventListener("click",()=>refresh(true));
-  $("#poll-button").addEventListener("click",()=>{paused=!paused;updateSync();if(!paused)refresh();});
+  $("#refresh-button").addEventListener("click",()=>{refresh(true);if(currentView==="local-ai")refreshLocalAI(true);});
+  $("#poll-button").addEventListener("click",()=>{paused=!paused;updateSync();if(!paused){refresh();if(currentView==="local-ai")refreshLocalAI();}});
   $("#menu-button").addEventListener("click",()=>{const open=$("#sidebar").classList.toggle("open");$("#menu-button").setAttribute("aria-expanded",String(open));});
   for(const dialog of document.querySelectorAll("dialog")){
     $(".dialog-close",dialog).addEventListener("click",()=>dialog.close());
@@ -290,7 +481,7 @@
   }
   for(const copy of document.querySelectorAll("[data-copy]"))copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(copy.dataset.copy);$("#copy-status").textContent="Command copied. Paste it into your terminal.";}catch{$("#copy-status").textContent="Copy is unavailable in this browser. Select and copy the command text above.";}});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"){$("#sidebar").classList.remove("open");$("#menu-button").setAttribute("aria-expanded","false");}});
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!paused)refresh();});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!paused){refresh();if(currentView==="local-ai")refreshLocalAI();}});
   window.addEventListener("hashchange",updateNavigation);
-  updateNavigation();refresh();setInterval(()=>{if(!document.hidden)refresh();},5000);
+  updateNavigation();refresh();setInterval(()=>{if(!document.hidden){refresh();if(currentView==="local-ai")refreshLocalAI();}},5000);
 })();

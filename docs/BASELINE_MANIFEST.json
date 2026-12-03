@@ -1,0 +1,359 @@
+{
+  "captured_at": "2026-12-03T06:17:05.054868+00:00",
+  "source_directory": "D:\\TaskForgeAI",
+  "verified_remote_ancestor": "6aed78b3e005369bfffeb75ac75a9a7a1a4f1808",
+  "remote": "https://github.com/bharath0757/TaskForgeAI.git",
+  "purpose": "Byte-preserving baseline; not a verified release or new implementation",
+  "files": [
+    {
+      "path": ".dockerignore",
+      "bytes": 55,
+      "sha256": "d79bdde61cc107d20555f5de44a2d088c63f62b9aab6eb5d9db2a0706936d5b1"
+    },
+    {
+      "path": ".env.example",
+      "bytes": 485,
+      "sha256": "d519f8195b2830aa1af438308b66a594d7dc75f7bd7eca248be5b3c1f97e7bae"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "bytes": 915,
+      "sha256": "53a0fdb0bbcc69cf50f8d62acffe9132184ef9ae82a73618105c851cae086a87"
+    },
+    {
+      "path": ".github/workflows/integration.yml",
+      "bytes": 924,
+      "sha256": "a09bd7018377d143c856155a921cbf4d966983edf40ea98bfef646908650fffd"
+    },
+    {
+      "path": ".github/workflows/ollama.yml",
+      "bytes": 2509,
+      "sha256": "be56957a75636413c3d493d9cf9223b91b40b3e4056bd63196ddf56c74e2e335"
+    },
+    {
+      "path": ".github/workflows/quality.yml",
+      "bytes": 1208,
+      "sha256": "1d094f2182c95bf285843f73bdcdde962a414644774a22c485f469ed7f92b940"
+    },
+    {
+      "path": ".github/workflows/ui.yml",
+      "bytes": 1049,
+      "sha256": "7023a079aecfee2a9eda240ad8f7bc8c438f62bd9e68b70e57ab3e2dd6e065a7"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 230,
+      "sha256": "d2d34934eade5c15acd5739a0658102dbc973c28463f99545ca25a1bd54c2508"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "bytes": 750,
+      "sha256": "779cd18a7df996778bd376414a46bbf414467c55bf9306fe1a6696f68567dbd2"
+    },
+    {
+      "path": "IMPLEMENTATION_STATUS.md",
+      "bytes": 10220,
+      "sha256": "76d0850b6b0515cd5f71f67c63aab342baca35bfd75763f3d224ac0127cf6675"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1069,
+      "sha256": "683d53307e3c322a53a69a75595aa9ffca0648f0d96b65cb9701b94065d39fd5"
+    },
+    {
+      "path": "README.md",
+      "bytes": 15150,
+      "sha256": "b25d38155fd475167578f90e0a644ef40116b1a176da3a1251490fc52da497c2"
+    },
+    {
+      "path": "SECURITY.md",
+      "bytes": 495,
+      "sha256": "793247ddaa36f4a9cff15c68f8ae99fa043fa9959dc54cbc7d78d5937e7bb0e1"
+    },
+    {
+      "path": "configs/click.toml",
+      "bytes": 938,
+      "sha256": "a55079c5be0379cb45fef6e1541adc2a727c805e99902b95ffae79f14df9f0ff"
+    },
+    {
+      "path": "docs/API.md",
+      "bytes": 3046,
+      "sha256": "69919dda6387967afaa8e1e0c6bccbc8a5946a4464ab2cb458177e8620c788a8"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "bytes": 1713,
+      "sha256": "70244052ef4a8200d9d70477095d63979c1c1ff7d6e1f0d93174621ac15757d8"
+    },
+    {
+      "path": "docs/CI.md",
+      "bytes": 4662,
+      "sha256": "297f184a61a986366793e23198e44e838750254b0023ff6963de9a75035effa9"
+    },
+    {
+      "path": "docs/DEMO.md",
+      "bytes": 965,
+      "sha256": "ef75e55aa58fc84032ee3ce39f0d9419bce2b6299ee9cbb15eeaace6ede987b6"
+    },
+    {
+      "path": "docs/HARBOR.md",
+      "bytes": 3832,
+      "sha256": "3e2e358711cde3cda5dcba8fe7ca240eba365bcaa3653cc7a3e73f3379f5317d"
+    },
+    {
+      "path": "docs/REPRODUCIBILITY.md",
+      "bytes": 2581,
+      "sha256": "a5f4f23a6a017a5df7ffacfabdb0b9a00aa1d94538b951a54614c9d452d36e54"
+    },
+    {
+      "path": "docs/THREAT_MODEL.md",
+      "bytes": 3250,
+      "sha256": "50f49d5f78b1e0ba17b453dc5ab1b4cec0fc58828f7f9d72b03b37093f119f98"
+    },
+    {
+      "path": "docs/VALIDATION.md",
+      "bytes": 2753,
+      "sha256": "5d4bdf918ca0fc82e968dbf5eb0a69a333def563d5099c77a00649ea66e1443e"
+    },
+    {
+      "path": "docs/dashboard-preview.html",
+      "bytes": 2620,
+      "sha256": "ce23b85344c5c34ee74e2c7510069c2a0d92228329e8e9dc23e2af5790e087ce"
+    },
+    {
+      "path": "docs/harbor-smoke-results.json",
+      "bytes": 1184,
+      "sha256": "363867acfab5fd6f5d1c39657139d9ec7fca6479b6aa5cb1eb6c3bbbf41a426b"
+    },
+    {
+      "path": "docs/ui-smoke-results.json",
+      "bytes": 1321,
+      "sha256": "decf40653bfa5c2c331a79007160cea04bd2e4ba54502c2ac475624f86a66c6b"
+    },
+    {
+      "path": "docs/verification.json",
+      "bytes": 414,
+      "sha256": "25dccd30c38f9edf32d493f5192fe0d54c6fe97d180e6c5a921bf5c524b35fb2"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 796,
+      "sha256": "14497fd6b0f5514a022070e07ad54b9d045c5ad1fe4f088c5c99f18fc6c9b3aa"
+    },
+    {
+      "path": "requirements-dev.txt",
+      "bytes": 103,
+      "sha256": "940eacabec1ee6eb32b9fa9c6c2220341e05b192cb0b326cac25477ddf33056c"
+    },
+    {
+      "path": "requirements-harbor.txt",
+      "bytes": 15,
+      "sha256": "f706797ac5189d00dde71f60793015a9f8ba9e5d73f465a72010fcbf3a57b3e8"
+    },
+    {
+      "path": "scripts/ollama_smoke.py",
+      "bytes": 3881,
+      "sha256": "6bb37f2604bdd408c035f058abadeb7195abcaee74aa5db97d0091161492b96d"
+    },
+    {
+      "path": "scripts/test.ps1",
+      "bytes": 213,
+      "sha256": "63c4cb4c611822373d556cd60437ab743d5f1f3100a69cac687ef5b0a5b31204"
+    },
+    {
+      "path": "scripts/ui_smoke.py",
+      "bytes": 19438,
+      "sha256": "d5381b9402424ad67915c1086210e1033b29e82f05d7544c6117efac9c731185"
+    },
+    {
+      "path": "scripts/validation-image.Dockerfile",
+      "bytes": 398,
+      "sha256": "563e28b45d9bbfca19654446e640a35f0654caf0d6d294206fb48052691df1e9"
+    },
+    {
+      "path": "scripts/verify.py",
+      "bytes": 1523,
+      "sha256": "bfbcc10dd5c28a35e405beb5f70e4360f192b15f52922f934da550ad3de8019f"
+    },
+    {
+      "path": "src/taskforge/__init__.py",
+      "bytes": 81,
+      "sha256": "eec0dbbe06e2e59a76abec9c94fb9a535122afe05796e5f3f1ce53349d3f6543"
+    },
+    {
+      "path": "src/taskforge/__main__.py",
+      "bytes": 57,
+      "sha256": "3a5c0cf31d9265a35ce01a5db702e0a06b7751118ca018b6858e680d5bf7a985"
+    },
+    {
+      "path": "src/taskforge/cli.py",
+      "bytes": 8064,
+      "sha256": "b106973edeeab0bda2e387f345e5d7f5dad6f93fead1c18a76357fe96b44dc18"
+    },
+    {
+      "path": "src/taskforge/config.py",
+      "bytes": 7728,
+      "sha256": "8a746730363ff1479b75f4e60bf8d61bf61499e699fe9511b2ac1b0421b73a66"
+    },
+    {
+      "path": "src/taskforge/evidence.py",
+      "bytes": 6825,
+      "sha256": "f57fce30a1962a6cf33a2c6c5327f2254797b08c5b6822d18803eb02c16d09a0"
+    },
+    {
+      "path": "src/taskforge/execution.py",
+      "bytes": 1816,
+      "sha256": "3cbdfc39d03244e8c135229c62fea089860201653439a108552251a80ed0c176"
+    },
+    {
+      "path": "src/taskforge/fixture.py",
+      "bytes": 1573,
+      "sha256": "305183bd5d3622be9b2736ec3fd0a4bb97fa57a628c94793409ebdf594eafcc6"
+    },
+    {
+      "path": "src/taskforge/generation.py",
+      "bytes": 5056,
+      "sha256": "c7cfeb8d00cb034a6d0a21064308353b54eb257daad73405b37342476b4ca761"
+    },
+    {
+      "path": "src/taskforge/harbor.py",
+      "bytes": 10413,
+      "sha256": "e9dcd51368d596ebe9556cbd868a58fc6d787f98457a5ba1ce94725d0f0918c3"
+    },
+    {
+      "path": "src/taskforge/inference.py",
+      "bytes": 2762,
+      "sha256": "44459984189005148a799eb78cd696293890a969281c3ae34856a9be3091fd84"
+    },
+    {
+      "path": "src/taskforge/local_context.py",
+      "bytes": 8594,
+      "sha256": "46a367377d090d11c4e40e7cba90806880696d8b2cfda7355bda0c6487237fbe"
+    },
+    {
+      "path": "src/taskforge/models.py",
+      "bytes": 9566,
+      "sha256": "42e54df83ce2fc475a8e601599b6808485e958ab3e06836b0aae9a40a8896160"
+    },
+    {
+      "path": "src/taskforge/ollama.py",
+      "bytes": 22951,
+      "sha256": "29b96ae5a9bdfdf9a73e6b0d8c95cba9b55b378d1fa6d5de473a90b60316b459"
+    },
+    {
+      "path": "src/taskforge/pipeline.py",
+      "bytes": 7975,
+      "sha256": "62418409dc2ba48ffedc82f2667bb84fef3140ac2def34e12d7ec2970a0f691d"
+    },
+    {
+      "path": "src/taskforge/providers.py",
+      "bytes": 10421,
+      "sha256": "2b6d874197d49eeaffc2949c4f6579459953833a1dceefb0468a5925ef7269a4"
+    },
+    {
+      "path": "src/taskforge/repository.py",
+      "bytes": 7170,
+      "sha256": "23c3a682bdb4f12df1a494abd4a3090d838b3636ccb01adffa8cef3622a81807"
+    },
+    {
+      "path": "src/taskforge/sandbox.py",
+      "bytes": 6774,
+      "sha256": "b3525dad5cd908fd750a93565b11bbce0cb293a3c00d1c7d9ca9bfaaff91986e"
+    },
+    {
+      "path": "src/taskforge/security.py",
+      "bytes": 7533,
+      "sha256": "3563b6803f27813e5766c013edae08007bcff71474a14a778aa3cc71c76f9dd9"
+    },
+    {
+      "path": "src/taskforge/server.py",
+      "bytes": 26137,
+      "sha256": "89f8b288e0eb025fe25ac9689a46eee93a1bcdbe2e6eca41eb7141ea852e8ad5"
+    },
+    {
+      "path": "src/taskforge/validation.py",
+      "bytes": 12448,
+      "sha256": "32cb364dbb241e1744e70aa5fb9045e6aef5ea6cdd9b49eecc7498673a5b99b9"
+    },
+    {
+      "path": "src/taskforge/web/app.css",
+      "bytes": 31858,
+      "sha256": "e7e032c681ddc1bafc6fb9bbd07440ea6b6c18b245fbdfe27fca3ced2ac7e8e3"
+    },
+    {
+      "path": "src/taskforge/web/app.js",
+      "bytes": 48930,
+      "sha256": "ed208754326ffaee307d988061d3fb9cefc21ce6e06aa563e3006b7c542ff09d"
+    },
+    {
+      "path": "src/taskforge/web/index.html",
+      "bytes": 8650,
+      "sha256": "e763e3bf61e958b979ab4fc4d33009e6ab5e7f30fda4d804f0977b1c94c14512"
+    },
+    {
+      "path": "tasks/manual-smoke/environment/Dockerfile",
+      "bytes": 93,
+      "sha256": "16d6776f7197e2f39c192a7dba28b4e666f178d5577327e0015565e97729e21c"
+    },
+    {
+      "path": "tasks/manual-smoke/instruction.md",
+      "bytes": 104,
+      "sha256": "0e7a0982d4dd975631356590bbd13a2f9216ce786400145b727edc6a04b547db"
+    },
+    {
+      "path": "tasks/manual-smoke/solution/solve.sh",
+      "bytes": 64,
+      "sha256": "9cdea9a6cf02fe87874bdfff355fb708209d188f75198b96465c1fe25fce8bea"
+    },
+    {
+      "path": "tasks/manual-smoke/task.toml",
+      "bytes": 279,
+      "sha256": "9c03f0fdd34f3e08fe98931955e8f5b5908e392bf84d8de4e1f02a55195d06c0"
+    },
+    {
+      "path": "tasks/manual-smoke/tests/test.sh",
+      "bytes": 42,
+      "sha256": "bf3f533beddf0e9db369e092e297d2905013f2aedad52919cb1db76ed7a566f7"
+    },
+    {
+      "path": "tasks/manual-smoke/tests/verify.py",
+      "bytes": 259,
+      "sha256": "c15f210b9371f85861ab1ab2a33c1ecaae3e0c1cd45bf3a8459536b567a41804"
+    },
+    {
+      "path": "tests/test_core.py",
+      "bytes": 23725,
+      "sha256": "7150b2f90862043b8b2f950bda723e57b9b6ba9ed9dd41f5bbc77be9c801f667"
+    },
+    {
+      "path": "tests/test_inference.py",
+      "bytes": 1790,
+      "sha256": "e1f7c58ba795e116420c380f1e7c767f131cbfb67e1046d1820deb84d8144b1a"
+    },
+    {
+      "path": "tests/test_local_ai_server.py",
+      "bytes": 11830,
+      "sha256": "76ffdfbb4dd6d9ae7b93f0edf9692180a2ff3483339af96fce276dfaaf5cc9f2"
+    },
+    {
+      "path": "tests/test_ollama.py",
+      "bytes": 13922,
+      "sha256": "454cc8c8f33c2114f2681a5f22a8a55ae277fda4851bd5fb1e5e7196cdc05e89"
+    },
+    {
+      "path": "tests/test_review.py",
+      "bytes": 10665,
+      "sha256": "f9b83946290682f073b6b2da3d45c9ce6bc98b33e1f7900da4a1da5da67f6c65"
+    },
+    {
+      "path": "tests/test_server.py",
+      "bytes": 5539,
+      "sha256": "5a0cc138952c05e070cc955e3b270dc57372eeb0bb4b27791433bc38545b7b71"
+    },
+    {
+      "path": "uv.lock",
+      "bytes": 133,
+      "sha256": "e49e42b73290b17d7db06a3103cc09540c427dcf252bb291f48c16e58210bcda"
+    }
+  ]
+}

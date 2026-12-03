@@ -28,4 +28,3 @@ jobs:
           path: .taskforge/ui-artifacts
           include-hidden-files: true
           retention-days: 7
-

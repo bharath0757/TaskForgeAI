@@ -20,7 +20,14 @@ from taskforge.validation import validate
 
 
 def provider_for(config: Config) -> Provider:
-    return MockProvider() if config.provider == "mock" else HTTPProvider(config.model, config.policy)
+    if config.provider == "mock":
+        return MockProvider()
+    if config.provider == "ollama":
+        from taskforge.providers import OllamaProvider
+        from taskforge.inference import InferenceTelemetry
+        return OllamaProvider(config.model, config.policy, config.ollama,
+                              event_sink=InferenceTelemetry(Path(config.output), config.model))
+    return HTTPProvider(config.model, config.policy)
 
 
 def repository_for(config: Config) -> Repository:

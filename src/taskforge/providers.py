@@ -36,6 +36,10 @@ class Provider(Protocol):
     def complete(self, stage: str, payload: dict[str, Any]) -> dict[str, Any]: ...
 
 
+# Local production provider; imported here for a stable public provider interface.
+from taskforge.ollama import OllamaClient, OllamaProvider
+
+
 def contract_hint(cls: type[Any]) -> dict[str, str]:
     return {name: str(kind) for name, kind in get_type_hints(cls).items()}
 

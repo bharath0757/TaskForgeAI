@@ -1,9 +1,12 @@
-"""Loopback-only evidence UI. Never serves bundles, solutions, credentials or arbitrary paths."""
+"""Loopback UI with read-only evidence and narrowly scoped local inference settings."""
 
 from __future__ import annotations
 
 import json
+import math
 import os
+import secrets
+import socket
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,9 +14,9 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
-from taskforge.config import Config
-from taskforge.evidence import public_gate, read_json
-from taskforge.models import Candidate, ContractError, Status, Validation, parse
+from taskforge.config import Config, load_local_ai_config
+from taskforge.evidence import public_gate, read_json, write_json
+from taskforge.models import Candidate, ContractError, Status, Validation, jsonable, parse
 from taskforge.security import redact
 
 
@@ -111,8 +114,207 @@ def public_state(config: Config, environment: dict[str, Any]) -> dict[str, Any]:
     })  # type: ignore[no-any-return]
 
 
+def _ollama_probe(config: Config) -> dict[str, Any]:
+    from taskforge.ollama import OllamaClient
+    return OllamaClient(config.ollama).status(config.model)
+
+
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ContractError("Duplicate JSON fields are forbidden")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ContractError("Non-finite JSON numbers are forbidden")
+
+
+def _public_number(value: Any) -> int | float | None:
+    if type(value) is int:
+        return value if 0 <= value <= (2 ** 63 - 1) else None
+    if type(value) is float and math.isfinite(value) and value >= 0:
+        return value
+    return None
+
+
+class LocalAIService:
+    """Probe Ollama asynchronously; persist operator settings without starting generation."""
+
+    POLICY_FIELDS = {"request_timeout", "request_retries", "max_output_tokens"}
+
+    def __init__(self, config: Config,
+                 probe: Callable[[Config], dict[str, Any]] | None = None):
+        self.config = load_local_ai_config(config)
+        self.probe = probe or _ollama_probe
+        self.csrf_token = secrets.token_urlsafe(32)
+        self.lock = threading.Lock()
+        self.last_probe = 0.0
+        self.probe_running = False
+        self.revision = 0
+        self.status = self.initial_status(self.config)
+
+    @staticmethod
+    def initial_status(config: Config) -> dict[str, Any]:
+        return {"backend": "ollama", "endpoint": config.ollama.endpoint,
+                "reachable": None, "ready": False, "version": None,
+                "selected_model": {"name": config.model, "installed": False, "loaded": False,
+                                   "size_bytes": None, "digest": None, "details": {}},
+                "installed_models": [], "active_models": [],
+                "hardware": {"detected": False, "ram_total_bytes": None,
+                             "ram_available_bytes": None, "gpus": [],
+                             "recommendation": "Hardware has not been checked yet."},
+                "errors": [], "checked_at": None}
+
+    def config_snapshot(self) -> Config:
+        with self.lock:
+            return self.config
+
+    def settings(self, config: Config) -> dict[str, Any]:
+        return {"provider": config.provider, "model": config.model,
+                "ollama": jsonable(config.ollama),
+                "policy": {name: getattr(config.policy, name) for name in sorted(self.POLICY_FIELDS)}}
+
+    def refresh(self, config: Config, revision: int) -> None:
+        try:
+            status = self.probe(config)
+            if not isinstance(status, dict):
+                raise ContractError("Invalid local inference health response")
+        except (OSError, ValueError, TypeError):
+            status = self.initial_status(config)
+            status["reachable"] = False
+            status["errors"] = [{"code": "probe_failed",
+                                 "message": "Local inference health checks could not complete."}]
+        with self.lock:
+            if revision == self.revision:
+                self.status = self.project_status(config, status)
+                self.last_probe = time.monotonic()
+            self.probe_running = False
+
+    def project_status(self, config: Config, raw: dict[str, Any]) -> dict[str, Any]:
+        """Only model/runtime metadata can reach the browser; arbitrary API fields cannot."""
+        result = self.initial_status(config)
+        def text(value: Any, limit: int = 200) -> str | None:
+            return value[:limit] if isinstance(value, str) else None
+        def number(value: Any) -> int | float | None:
+            return _public_number(value)
+        def model(value: Any) -> dict[str, Any]:
+            if not isinstance(value, dict):
+                return {}
+            item = {name: text(value.get(name)) for name in ("name", "digest", "expires_at")}
+            item.update({name: number(value.get(name)) for name in ("size_bytes", "size_vram_bytes")})
+            details = value.get("details", {})
+            item["details"] = {name: text(details.get(name)) for name in
+                               ("format", "family", "parameter_size", "quantization_level")} if isinstance(details, dict) else {}
+            for name in ("installed", "loaded"):
+                item[name] = value.get(name) is True
+            return item
+        result["reachable"] = raw.get("reachable") if type(raw.get("reachable")) is bool else None
+        result["ready"] = raw.get("ready") is True
+        result["version"] = text(raw.get("version"), 80)
+        result["checked_at"] = text(raw.get("checked_at"), 80)
+        selected = model(raw.get("selected_model"))
+        if selected:
+            result["selected_model"] = selected
+        for name in ("installed_models", "active_models"):
+            if isinstance(raw.get(name), list):
+                result[name] = [model(item) for item in raw[name][:100] if isinstance(item, dict)]
+        hardware = raw.get("hardware")
+        if isinstance(hardware, dict):
+            result["hardware"] = {
+                "detected": hardware.get("detected") is True,
+                "ram_total_bytes": number(hardware.get("ram_total_bytes")),
+                "ram_available_bytes": number(hardware.get("ram_available_bytes")),
+                "recommendation": text(hardware.get("recommendation"), 2000),
+                "gpus": [{"name": text(gpu.get("name")),
+                          "memory_total_bytes": number(gpu.get("memory_total_bytes")),
+                          "memory_free_bytes": number(gpu.get("memory_free_bytes"))}
+                         for gpu in hardware.get("gpus", [])[:16] if isinstance(gpu, dict)]
+                if isinstance(hardware.get("gpus"), list) else []}
+        if isinstance(raw.get("errors"), list):
+            result["errors"] = [{"code": text(item.get("code"), 100),
+                                 "message": text(item.get("message"), 500)}
+                                for item in raw["errors"][:20] if isinstance(item, dict)]
+        return result
+
+    def stats(self, config: Config) -> dict[str, Any]:
+        output: dict[str, Any] = {"available": False, "requests": 0, "failures": 0,
+                                  "prompt_tokens": None, "completion_tokens": None,
+                                  "tokens_per_second": None, "last_duration_seconds": None,
+                                  "current_stage": None, "state": "idle", "model": None,
+                                  "backend": None, "last_error_code": None, "updated_at": None,
+                                  "generated_characters": 0, "active_requests": 0,
+                                  "scope": "current_provider_session", "session_id": None}
+        directory = Path(config.output) / "inference"
+        file = directory / "status.json"
+        if file.is_symlink() or directory.is_symlink() or not file.is_file():
+            return output
+        try:
+            raw = read_json(file)
+            if not isinstance(raw, dict):
+                return output
+            numbers = {"requests", "failures", "prompt_tokens", "completion_tokens",
+                       "tokens_per_second", "last_duration_seconds", "generated_characters",
+                       "active_requests"}
+            strings = {"current_stage", "state", "model", "backend", "last_error_code", "updated_at",
+                       "scope", "session_id"}
+            for name in numbers:
+                value = _public_number(raw.get(name))
+                if value is not None:
+                    output[name] = value
+            for name in strings:
+                value = raw.get(name)
+                if isinstance(value, str) and len(value) <= 200:
+                    output[name] = value
+            output["available"] = True
+        except (OSError, ValueError, TypeError):
+            return output
+        return output
+
+    def get(self, force: bool = False) -> dict[str, Any]:
+        with self.lock:
+            if not self.probe_running and (force or self.last_probe == 0 or time.monotonic() - self.last_probe > 60):
+                self.probe_running = True
+                threading.Thread(target=self.refresh, args=(self.config, self.revision),
+                                 daemon=True).start()
+            config = self.config
+            result = {"settings": self.settings(config), "status": self.status.copy(),
+                      "checking": self.probe_running, "csrf_token": self.csrf_token}
+        result["stats"] = self.stats(config)
+        public = sanitize({name: value for name, value in result.items() if name != "csrf_token"})
+        public["csrf_token"] = self.csrf_token
+        return public  # type: ignore[no-any-return]
+
+    def save(self, value: dict[str, Any]) -> dict[str, Any]:
+        if set(value) != {"provider", "model", "ollama", "policy"}:
+            raise ContractError("Settings must contain provider, model, ollama and policy only")
+        if value["provider"] != "ollama":
+            raise ContractError("The Local AI interface supports only the local Ollama provider")
+        if not isinstance(value["policy"], dict) or set(value["policy"]) != self.POLICY_FIELDS:
+            raise ContractError("Policy must contain only request_timeout, request_retries and max_output_tokens")
+        with self.lock:
+            raw = jsonable(self.config)
+            raw.update({name: value[name] for name in ("provider", "model", "ollama")})
+            raw["policy"].update(value["policy"])
+            config = parse(Config, raw)
+            override = Path(config.output) / "local-ai-settings.json"
+            if override.is_symlink():
+                raise ContractError("Settings overrides cannot be symbolic links")
+            write_json(override, self.settings(config))
+            self.config = config
+            self.revision += 1
+            self.status = self.initial_status(config)
+            self.last_probe = 0.0
+        return self.get(force=True)
+
+
 class StateService:
-    def __init__(self, config: Config, probe: Callable[[Config], dict[str, Any]]):
+    def __init__(self, config: Config, probe: Callable[[Config], dict[str, Any]],
+                 local_probe: Callable[[Config], dict[str, Any]] | None = None):
+        self.local_ai = LocalAIService(config, local_probe)
+        config = self.local_ai.config_snapshot()
         self.config = config
         self.probe = probe
         self.environment: dict[str, Any] = {"ready": False, "checking": True, "checks": {}}
@@ -120,31 +322,38 @@ class StateService:
         self.probe_running = False
         self.lock = threading.Lock()
 
-    def refresh_environment(self) -> None:
+    def refresh_environment(self, config: Config) -> None:
         try:
-            environment = self.probe(self.config) | {"checking": False}
+            environment = self.probe(config) | {"checking": False}
         except (OSError, ValueError):
             environment = {"ready": False, "checking": False, "checks": {},
                            "error": "Environment checks could not complete"}
         with self.lock:
-            self.environment = environment
-            self.last_probe = time.monotonic()
+            if config == self.config:
+                self.environment = environment
+                self.last_probe = time.monotonic()
             self.probe_running = False
 
     def get(self) -> dict[str, Any]:
+        config = self.local_ai.config_snapshot()
         with self.lock:
-            if not self.probe_running and time.monotonic() - self.last_probe > 60:
+            if config != self.config:
+                self.config = config
+                self.last_probe = 0.0
+                self.environment = {"ready": False, "checking": True, "checks": {}}
+            if not self.probe_running and (self.last_probe == 0 or time.monotonic() - self.last_probe > 60):
                 self.probe_running = True
-                threading.Thread(target=self.refresh_environment, daemon=True).start()
+                threading.Thread(target=self.refresh_environment, args=(config,), daemon=True).start()
             environment = self.environment.copy()
         return public_state(self.config, environment)
 
 
 def make_server(config: Config, port: int,
-                probe: Callable[[Config], dict[str, Any]]) -> ThreadingHTTPServer:
+                probe: Callable[[Config], dict[str, Any]],
+                local_probe: Callable[[Config], dict[str, Any]] | None = None) -> ThreadingHTTPServer:
     if not 0 <= port <= 65535:
         raise ContractError("Port must be 0..65535")
-    service = StateService(config, probe)
+    service = StateService(config, probe, local_probe)
     web = Path(__file__).parent / "web"
     assets = {"/": ("index.html", "text/html; charset=utf-8"),
               "/index.html": ("index.html", "text/html; charset=utf-8"),
@@ -157,6 +366,20 @@ def make_server(config: Config, port: int,
             return
 
         def reply(self, status: int, body: bytes, mime: str) -> None:
+            # A small unread request body can make Windows reset the socket before the
+            # rejection response arrives. Drain only bounded bodies; never parse them.
+            if status >= 400 and self.command == "POST" and not getattr(self, "_body_consumed", False):
+                lengths = self.headers.get_all("Content-Length", [])
+                if (len(lengths) == 1 and lengths[0].isdigit()
+                        and not self.headers.get("Transfer-Encoding")):
+                    length = int(lengths[0])
+                    if 0 < length <= 16_384:
+                        self.connection.settimeout(.25)
+                        try:
+                            self.rfile.read(length)
+                        except OSError:
+                            pass  # Rejection still applies; partial input is never interpreted.
+                        self._body_consumed = True
             self.send_response(status)
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(body)))
@@ -170,15 +393,30 @@ def make_server(config: Config, port: int,
             self.end_headers()
             self.wfile.write(body)
 
-        def do_GET(self) -> None:
+        def trusted_request(self, require_origin: bool = False) -> bool:
             host = self.headers.get("Host", "")
             expected = {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}
-            if host not in expected:
+            if host not in expected or len(self.headers.get_all("Host", [])) != 1:
                 self.reply(403, b"Forbidden host", "text/plain")
-                return
+                return False
             origin = self.headers.get("Origin")
-            if origin and origin not in {"http://" + name for name in expected}:
+            if (require_origin and origin is None) or (origin is not None and origin != "http://" + host):
                 self.reply(403, b"Cross-origin requests are forbidden", "text/plain")
+                return False
+            if len(self.headers.get_all("Origin", [])) > 1:
+                self.reply(403, b"Ambiguous origin", "text/plain")
+                return False
+            if self.headers.get("Sec-Fetch-Site") not in (None, "same-origin", "none"):
+                self.reply(403, b"Cross-site requests are forbidden", "text/plain")
+                return False
+            return True
+
+        def json_reply(self, status: int, value: Any) -> None:
+            body = json.dumps(value, ensure_ascii=True, allow_nan=False).encode()
+            self.reply(status, body, "application/json; charset=utf-8")
+
+        def do_GET(self) -> None:
+            if not self.trusted_request():
                 return
             route = urlsplit(self.path).path
             if route == "/api/state":
@@ -187,6 +425,11 @@ def make_server(config: Config, port: int,
                     self.reply(200, body, "application/json; charset=utf-8")
                 except (OSError, ValueError):
                     self.reply(500, b'{"error":"Evidence could not be loaded"}', "application/json")
+            elif route == "/api/local-ai":
+                try:
+                    self.json_reply(200, service.local_ai.get())
+                except (OSError, ValueError):
+                    self.json_reply(500, {"error": "Local AI settings could not be loaded"})
             elif route in assets:
                 filename, mime = assets[route]
                 try:
@@ -198,7 +441,55 @@ def make_server(config: Config, port: int,
                 self.reply(404, b"Not found", "text/plain")
 
         def do_POST(self) -> None:
-            self.reply(405, b"The evidence dashboard is read-only", "text/plain")
+            route = urlsplit(self.path).path
+            if route not in ("/api/local-ai/settings", "/api/local-ai/test"):
+                self.reply(405, b"This action is not supported by the local dashboard", "text/plain")
+                return
+            if not self.trusted_request(require_origin=True):
+                return
+            token = self.headers.get("X-TaskForge-Token", "")
+            if (len(self.headers.get_all("X-TaskForge-Token", [])) != 1
+                    or not secrets.compare_digest(token, service.local_ai.csrf_token)):
+                self.json_reply(403, {"error": "Missing or invalid local dashboard token"})
+                return
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                self.json_reply(415, {"error": "Content-Type must be application/json"})
+                return
+            if self.headers.get("Transfer-Encoding") or len(self.headers.get_all("Content-Length", [])) != 1:
+                self.json_reply(411, {"error": "A single Content-Length is required"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", ""))
+            except ValueError:
+                self.json_reply(400, {"error": "Invalid Content-Length"})
+                return
+            if not 0 < length <= 16_384:
+                self.json_reply(413, {"error": "Local settings request must be 1..16384 bytes"})
+                return
+            try:
+                self.connection.settimeout(5)
+                self._body_consumed = True
+                body = self.rfile.read(length)
+                if len(body) != length:
+                    raise ContractError("Incomplete request body")
+                value = json.loads(body.decode("utf-8"), object_pairs_hook=_unique_json_object,
+                                   parse_constant=_reject_json_constant)
+                if not isinstance(value, dict):
+                    raise ContractError("Request body must be a JSON object")
+                if route == "/api/local-ai/test":
+                    if value:
+                        raise ContractError("Connection testing accepts an empty object only")
+                    result = service.local_ai.get(force=True)
+                else:
+                    result = service.local_ai.save(value)
+                self.json_reply(200, result)
+            except (ValueError, TypeError, UnicodeError) as exc:
+                message = str(exc) if isinstance(exc, ContractError) else "Invalid local settings JSON"
+                self.json_reply(400, {"error": sanitize(message)})
+            except (socket.timeout, TimeoutError):
+                self.json_reply(408, {"error": "Local settings request timed out"})
+            except OSError:
+                self.json_reply(500, {"error": "Local settings could not be saved"})
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.daemon_threads = True
@@ -209,7 +500,7 @@ def serve(config: Config, port: int = 8765) -> None:
     from taskforge.cli import doctor
     with make_server(config, port, doctor) as server:
         print(f"TaskForge AI | GB Solutions | http://127.0.0.1:{server.server_port}", flush=True)
-        print("Read-only local evidence dashboard. Press Ctrl+C to stop.", flush=True)
+        print("Local evidence dashboard and Ollama settings. Press Ctrl+C to stop.", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
