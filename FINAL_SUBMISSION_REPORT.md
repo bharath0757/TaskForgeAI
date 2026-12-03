@@ -111,6 +111,14 @@ tests pass, covering both cooperative cancellation and KeyboardInterrupt, with n
 retry or stale active request. Ruff 0.14.8 lint/format passes on the updated code.
 The earlier 166-test full-suite result remains the last completed full run.
 
+The operator subsequently confirmed `OK` from the direct Gemma CLI test. This
+confirms basic inference, not structured JSON or full task generation. The adapter
+smoke now accepts the installed Ollama version by default while retaining an
+optional expected-version check for pinned CI. It and the Click configuration
+disable thinking. Four focused transport/configuration tests pass; the new live
+structured smoke must run in normal PowerShell while this session's execution
+approval restriction remains unresolved.
+
 ## Exact continuation
 
 1. Open Docker Desktop and wait until its Linux engine is running. In normal

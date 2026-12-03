@@ -15,6 +15,12 @@ runs were blocked by automatic approval review for an unexpected external teleme
 connection, including a guarded verification attempt. They are not reported passed.
 Earlier dependency-availability and blocked-runtime entries below are historical.
 
+Next checkpoint: operator-confirmed direct Gemma CLI response `OK`; this verifies
+basic inference only. Structured smoke no longer hard-requires Ollama 0.35.0
+outside pinned CI. Explicit thinking control is validated and defaults to false
+in the Click config and smoke. Four focused transport/configuration tests pass;
+live structured JSON generation remains unverified pending the normal-host check.
+
 - Completed and verified: repository audit; exact upstream ancestor recovery;
   byte-preserving shared baseline; original workspace preserved.
 - Completed and verified: API 1.0.0 contract published as an additive specification.

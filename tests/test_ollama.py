@@ -224,6 +224,7 @@ class OllamaTests(unittest.TestCase):
         request = self.server.calls[0]
         self.assertEqual(request["format"]["additionalProperties"], False)
         self.assertEqual(request["options"]["num_predict"], 512)
+        self.assertNotIn("think", request)
         self.assertEqual(len(request["messages"]), 2)
         self.assertEqual(events[-1]["event"], "completed")
         self.assertEqual(events[-1]["prompt_tokens"], 120)
@@ -231,6 +232,19 @@ class OllamaTests(unittest.TestCase):
         self.assertEqual(provider.history[0]["model_digest"], "a" * 64)
         self.assertEqual(provider.history[0]["usage"]["tokens_per_second"], 450)
         self.assertNotIn("Synthetic test response", json.dumps(events))
+
+    def test_explicit_thinking_setting_reaches_local_runtime(self):
+        for think in (False, True):
+            with self.subTest(think=think):
+                self.provider(settings=dataclasses.replace(self.settings, think=think)).complete(
+                    "review", {}
+                )
+                self.assertIs(self.server.calls[-1]["think"], think)
+
+    def test_thinking_setting_rejects_type_coercion(self):
+        for think in (0, 1, "false", [], {}):
+            with self.subTest(think=think), self.assertRaises(ContractError):
+                OllamaSettings(think=think)
 
     def test_nonstreaming_schema_validation(self):
         result = self.provider(settings=dataclasses.replace(self.settings, stream=False)).complete(

@@ -62,6 +62,20 @@ ollama serve
 ollama pull gemma4:12b
 ```
 
+After the direct Gemma test responds, check structured JSON through TaskForge's
+actual adapter in normal PowerShell:
+
+```powershell
+cd D:\workspace\taskforge-submission
+.\.venv\Scripts\python.exe .\scripts\ollama_smoke.py
+```
+
+This small check uses a 4096-token context, disables thinking, records the actual
+Ollama version, model digest and measured usage, and validates the review schema.
+Results are saved to `.taskforge/ollama-smoke/results.json`. This is adapter
+verification and never counts as an accepted generated task. The Click generation
+configuration also disables thinking; validation gates are unchanged.
+
 Start Docker Desktop with Linux containers. Harbor must be exactly 0.25.0.
 The configurable provisional Click baseline is
 `b2e30a175449cfda909ee4fbf4a29a6a071cad53`, independently verified upstream as

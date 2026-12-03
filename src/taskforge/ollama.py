@@ -507,6 +507,8 @@ class OllamaProvider:
                         "seed": self.settings.seed,
                     },
                 }
+                if self.settings.think is not None:
+                    body["think"] = self.settings.think
                 record: dict[str, Any] = {
                     "request_id": request_id,
                     "provider": self.name,

@@ -71,3 +71,12 @@ prints explicit Harbor/generation stage messages before long-running commands.
 Fresh full-suite/coverage and build/security checks remain blocked by automatic
 approval review of an unexpected external telemetry connection. See
 live-runtime-progress.json and FINAL_SUBMISSION_REPORT.md for the exact scope.
+
+Gemma compatibility update: the operator confirmed `OK` from the direct CLI test.
+Structured generation remains unverified. Run `.venv/Scripts/python.exe
+scripts/ollama_smoke.py` in normal PowerShell. It uses the actual adapter with
+context 4096 and thinking disabled, and records actual version/digest/usage.
+`--expected-version` optionally enforces the CI pin; normal operator checks no
+longer require historical Ollama 0.35.0. Optional `ollama.think` is a boolean or
+null; null omits the parameter for existing configurations. The Click config
+sets it false. Four focused transport/configuration tests and pinned Ruff pass.

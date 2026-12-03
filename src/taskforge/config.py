@@ -65,6 +65,7 @@ class OllamaSettings:
     temperature: float = 0.1
     top_p: float = 0.9
     seed: int = 0
+    think: bool | None = None
 
     def __post_init__(self) -> None:
         try:
@@ -98,6 +99,8 @@ class OllamaSettings:
                 raise ContractError(f"Ollama {name} must be an integer in {low}..{high}")
         if type(self.stream) is not bool:
             raise ContractError("Ollama stream must be a boolean")
+        if self.think is not None and type(self.think) is not bool:
+            raise ContractError("Ollama think must be a boolean or null")
         if not re.fullmatch(r"(?:0|[1-9][0-9]{0,3}[smh])", self.keep_alive):
             raise ContractError("Ollama keep_alive must be 0 or a positive duration such as 5m")
         for name, low, high in (("temperature", 0, 2), ("top_p", 0.01, 1)):
