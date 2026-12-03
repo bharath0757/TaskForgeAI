@@ -11,7 +11,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, cast
 from urllib.parse import urlsplit
 
 from taskforge.config import Config, load_local_ai_config
@@ -97,8 +97,8 @@ def public_state(config: Config, environment: dict[str, Any]) -> dict[str, Any]:
         if candidate_file.is_file():
             try:
                 for item in read_json(candidate_file):
-                    candidate = parse(Candidate, item)
-                    metadata[candidate.id] = candidate
+                    parsed_candidate = parse(Candidate, item)
+                    metadata[parsed_candidate.id] = parsed_candidate
             except (OSError, ValueError, TypeError):
                 warnings.append(f"Candidate metadata is unavailable for {run_id}")
         reports: dict[str, tuple[Validation, str]] = {}
@@ -107,8 +107,8 @@ def public_state(config: Config, environment: dict[str, Any]) -> dict[str, Any]:
                 warnings.append("Skipped symbolic link in evidence")
                 continue
             try:
-                report = parse(Validation, read_json(file))
-                reports[report.candidate_id] = report, file.parent.name
+                parsed_report = parse(Validation, read_json(file))
+                reports[parsed_report.candidate_id] = parsed_report, file.parent.name
             except (OSError, ValueError, TypeError):
                 warnings.append(f"A validation report is unreadable in {run_id}")
         for identifier in dict.fromkeys([*metadata, *reports]):
@@ -143,33 +143,36 @@ def public_state(config: Config, environment: dict[str, Any]) -> dict[str, Any]:
                     "gates": [public_gate(g) for g in report.gates] if report else [],
                 }
             )
-    return sanitize(
-        {
-            "project": {
-                "name": "TaskForge AI",
-                "team": config.team,
-                "leader": config.leader,
-                "repository_url": config.repository_url,
-                "baseline": config.baseline,
-                "baseline_status": config.baseline_status,
-                "provider": config.provider,
-                "model": config.model,
-            },
-            "environment": environment,
-            "runs": runs,
-            "candidates": candidates,
-            "summary": {
-                "runs": len(runs),
-                "candidates": len(candidates),
-                "accepted": sum(c["status"] == "accepted" for c in candidates),
-                "rejected": sum(c["status"] in ("rejected", "blocked") for c in candidates),
-                "active": sum(r.get("status") == "running" for r in runs),
-                "mutation_total": sum(c["mutation_total"] for c in candidates),
-                "mutation_killed": sum(c["mutation_killed"] for c in candidates),
-            },
-            "warnings": warnings,
-        }
-    )  # type: ignore[no-any-return]
+    return cast(
+        dict[str, Any],
+        sanitize(
+            {
+                "project": {
+                    "name": "TaskForge AI",
+                    "team": config.team,
+                    "leader": config.leader,
+                    "repository_url": config.repository_url,
+                    "baseline": config.baseline,
+                    "baseline_status": config.baseline_status,
+                    "provider": config.provider,
+                    "model": config.model,
+                },
+                "environment": environment,
+                "runs": runs,
+                "candidates": candidates,
+                "summary": {
+                    "runs": len(runs),
+                    "candidates": len(candidates),
+                    "accepted": sum(c["status"] == "accepted" for c in candidates),
+                    "rejected": sum(c["status"] in ("rejected", "blocked") for c in candidates),
+                    "active": sum(r.get("status") == "running" for r in runs),
+                    "mutation_total": sum(c["mutation_total"] for c in candidates),
+                    "mutation_killed": sum(c["mutation_killed"] for c in candidates),
+                },
+                "warnings": warnings,
+            }
+        ),
+    )
 
 
 def _ollama_probe(config: Config) -> dict[str, Any]:
@@ -288,7 +291,9 @@ class LocalAIService:
         def model(value: Any) -> dict[str, Any]:
             if not isinstance(value, dict):
                 return {}
-            item = {name: text(value.get(name)) for name in ("name", "digest", "expires_at")}
+            item: dict[str, Any] = {
+                name: text(value.get(name)) for name in ("name", "digest", "expires_at")
+            }
             item.update(
                 {name: number(value.get(name)) for name in ("size_bytes", "size_vram_bytes")}
             )
@@ -531,6 +536,8 @@ def make_server(
     }
 
     class Handler(BaseHTTPRequestHandler):
+        server: ThreadingHTTPServer
+
         def log_message(self, format: str, *args: Any) -> None:
             # Avoid retaining query strings or request data in logs.
             return

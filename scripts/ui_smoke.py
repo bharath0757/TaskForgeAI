@@ -147,7 +147,7 @@ def main() -> None:
             online = local_fixture["online"]
             models = [{"name": name, "size_bytes": 1024, "digest": f"ui-test-only-{size}",
                        "details": {"parameter_size": size, "quantization_level": "UI_FIXTURE"}}
-                      for name, size in (("qwen2.5-coder:7b", "7B"), ("qwen2.5-coder:14b", "14B"))]
+                      for name, size in (("gemma4:12b", "12B"), ("qwen2.5-coder:14b", "14B"))]
             installed = online and any(model["name"] == config.model for model in models)
             return {
                 "backend": "ollama", "endpoint": config.ollama.endpoint,
@@ -251,7 +251,7 @@ def main() -> None:
                     # Resume polling so asynchronous model probes can update naturally.
                     page.get_by_role("button", name="Resume updates", exact=True).click()
                     expect(page.get_by_text("Ready for inference", exact=True)).to_be_visible()
-                    expect(page.get_by_label("Model for next run", exact=True)).to_have_value("qwen2.5-coder:7b")
+                    expect(page.get_by_label("Model for next run", exact=True)).to_have_value("gemma4:12b")
                     expect(page.get_by_role("heading", name="Machine profile", exact=True)).to_be_visible()
                     expect(page.locator('input[type="password"]')).to_have_count(0)
                     expect(page.get_by_text("No actual inference statistics yet", exact=True)).to_be_visible()

@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import os
 import signal
-import subprocess
+
+# Bounded trusted host commands only; generated code runs in Docker.
+import subprocess  # nosec B404
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -41,7 +44,8 @@ def run(command: list[str], cwd: Path | None = None, timeout: int = 60) -> Execu
     secret = os.environ.get("TASKFORGE_API_KEY", "")
     with tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
         try:
-            process = subprocess.Popen(
+            # Trusted argv, shell=False and an explicitly restricted environment.
+            process = subprocess.Popen(  # nosec B603
                 command,
                 cwd=cwd,
                 env=env,
@@ -58,13 +62,13 @@ def run(command: list[str], cwd: Path | None = None, timeout: int = 60) -> Execu
             process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             timed_out = True
-            if os.name != "nt":
+            if sys.platform != "win32":
                 os.killpg(process.pid, signal.SIGKILL)
             else:
                 process.kill()
             process.wait()
         except BaseException:
-            if os.name != "nt":
+            if sys.platform != "win32":
                 os.killpg(process.pid, signal.SIGKILL)
             else:
                 process.kill()

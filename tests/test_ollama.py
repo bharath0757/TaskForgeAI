@@ -254,11 +254,15 @@ class OllamaTests(unittest.TestCase):
 
     def test_invalid_json_regenerates_same_stage_without_echoing_private_output(self):
         self.server.responses = ["PRIVATE BROKEN OUTPUT", json.dumps(REVIEW)]
-        provider = self.provider()
+        events = []
+        provider = self.provider(event_sink=events.append)
         result = provider.complete("review", {"instruction": "Original instruction"})
         self.assertEqual(result, REVIEW)
         self.assertEqual(len(provider.history), 2)
         self.assertEqual(provider.history[0]["error_code"], "schema_invalid")
+        self.assertIn("schema_error", provider.history[0])
+        self.assertEqual(len(provider.history[0]["invalid_output_hash"]), 64)
+        self.assertNotIn("schema_error", json.dumps(events))
         second = self.server.calls[1]
         self.assertNotIn("PRIVATE BROKEN OUTPUT", json.dumps(second))
         self.assertEqual(len(second["messages"]), 2)

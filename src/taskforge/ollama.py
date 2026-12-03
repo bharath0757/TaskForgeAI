@@ -9,17 +9,17 @@ from __future__ import annotations
 import ctypes
 import http.client
 import json
-import os
 import re
 import shutil
 import socket
 import ssl
+import sys
 import threading
 import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 from urllib.parse import urlsplit
 
 from taskforge.config import OllamaSettings, Policy
@@ -33,7 +33,7 @@ MAX_RESPONSE_BYTES = 2_000_000
 
 def _chunks(
     response: http.client.HTTPResponse, transport_socket: socket.socket | None, deadline: float
-):
+) -> Iterator[bytes]:
     """Check the absolute deadline between individual buffered socket reads."""
     while True:
         remaining = deadline - time.monotonic()
@@ -93,7 +93,7 @@ def _number(value: Any) -> int | None:
 def hardware_status() -> dict[str, Any]:
     total: int | None = None
     available: int | None = None
-    if os.name == "nt":
+    if sys.platform == "win32":
 
         class MemoryStatus(ctypes.Structure):
             _fields_ = [
@@ -171,6 +171,8 @@ class OllamaClient:
 
     def _connect(self, timeout: float) -> http.client.HTTPConnection:
         parts = urlsplit(self.settings.base_url)
+        if parts.hostname is None:
+            raise OllamaError("invalid_endpoint", "Ollama endpoint requires a hostname")
         if parts.scheme == "https":
             return http.client.HTTPSConnection(
                 parts.hostname, parts.port, timeout=timeout, context=ssl.create_default_context()
@@ -308,7 +310,7 @@ class OllamaClient:
             connection.close()
 
     def status(self, model: str) -> dict[str, Any]:
-        selected = {
+        selected: dict[str, Any] = {
             "name": model,
             "installed": False,
             "loaded": False,
@@ -548,7 +550,7 @@ class OllamaProvider:
                         raise OllamaError(
                             "model_mismatch", "Ollama returned a response from an unexpected model"
                         )
-                    usage = {
+                    usage: dict[str, int | float | None] = {
                         key: _number(final.get(key))
                         for key in (
                             "prompt_eval_count",
@@ -576,6 +578,10 @@ class OllamaProvider:
                     try:
                         result = validate_stage(stage, strict_json(text))
                     except (ValueError, TypeError, KeyError) as exc:
+                        # Private provider history only. Never echo invalid output or
+                        # validator diagnostics into sibling-stage prompts or public events.
+                        record["schema_error"] = (type(exc).__name__ + ": " + str(exc))[:1000]
+                        record["invalid_output_hash"] = digest(text)
                         raise OllamaError(
                             "schema_invalid", "Local model response failed the stage contract"
                         ) from exc

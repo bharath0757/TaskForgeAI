@@ -1,5 +1,10 @@
 # Implementation design
 
+Prompt version taskforge-2 aligns structured Candidate score keys/bounds,
+nonempty specification collections and criterion IDs with existing strict
+validators. Failed response diagnostics and hashes stay in private provider
+history; independent stage conversations remain isolated.
+
 ## Hosted recorded mode
 
 The local architecture below is preserved. The Vercel site is a separate static

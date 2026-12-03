@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Iterator
 from urllib.parse import parse_qs, urlsplit
 
 from taskforge.evidence import read_json
@@ -81,7 +81,7 @@ class StudioAPI:
             )
             if mime == "text/event-stream":
                 # Studio's EventSource listens onmessage. V1 retains named events.
-                def stream():
+                def stream() -> Iterator[bytes]:
                     for chunk in value:
                         yield b"\n".join(
                             line for line in chunk.split(b"\n") if not line.startswith(b"event: ")
@@ -161,7 +161,7 @@ class StudioAPI:
         parts = route.split("/")
         if len(parts) == 5 and parts[1:3] == ["api", "tasks"] and parts[4] == "artifacts":
             candidate = parts[3]
-            matches = []
+            matches: list[dict[str, Any]] = []
             for run in self.api.runs.list_runs(limit=100)["items"]:
                 matches.extend(
                     task

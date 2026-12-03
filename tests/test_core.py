@@ -466,6 +466,103 @@ class RepositoryCase(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("baseline", json.loads(out.getvalue())["error"])
 
+    def test_cli_discovery_generation_revalidation_and_resume_keep_mock_unaccepted(self) -> None:
+        def invoke(arguments):
+            output = io.StringIO()
+            with (
+                patch("taskforge.cli.load_config", return_value=self.config),
+                redirect_stdout(output),
+            ):
+                code = main([*arguments, "--json"])
+            return code, json.loads(output.getvalue())
+
+        code, discovered = invoke(["discover", "--count", "1"])
+        self.assertEqual(code, 0)
+        self.assertTrue(discovered["mock"])
+        self.assertTrue(discovered["candidates"])
+        self.assertTrue((Path(self.config.output) / "discovery_usage.json").is_file())
+
+        code, generated = invoke(
+            ["generate", "--count", "1", "--max-retries", str(self.config.policy.max_repairs)]
+        )
+        self.assertEqual(code, 2)
+        self.assertEqual(generated["accepted"], 0)
+        run_dir = Path(self.config.output) / "runs" / generated["run_id"]
+        bundle_path = next(run_dir.glob("*/bundle.json"))
+        code, validated = invoke(["validate", str(bundle_path)])
+        self.assertEqual(code, 2)
+        self.assertTrue(validated["mock"])
+        gates = {gate["name"]: gate["status"] for gate in validated["gates"]}
+        self.assertEqual(gates["G02"], "fail")
+        self.assertEqual(gates["G12"], "not_run")
+
+        code, resumed = invoke(["resume", str(run_dir / "run.json")])
+        self.assertEqual(code, 2)
+        self.assertEqual(resumed["accepted"], 0)
+        self.assertEqual(resumed["provider_calls"], 0)
+        code, report = invoke(["report", "--output", str(self.path / "report.html")])
+        self.assertEqual(code, 0)
+        self.assertEqual(report["accepted"], 0)
+        self.assertTrue(Path(report["path"]).is_file())
+
+    def test_cli_discovery_failure_still_records_usage(self) -> None:
+        errors = io.StringIO()
+        provider = MockProvider()
+        with (
+            patch("taskforge.cli.load_config", return_value=self.config),
+            patch("taskforge.cli.provider_for", return_value=provider),
+            patch("taskforge.cli.discover", side_effect=ContractError("synthetic failure")),
+            redirect_stderr(errors),
+        ):
+            self.assertEqual(main(["discover", "--count", "1", "--json"]), 2)
+        self.assertTrue((Path(self.config.output) / "discovery_usage.json").is_file())
+        self.assertIn("synthetic failure", json.loads(errors.getvalue())["error"])
+
+    def test_doctor_rejects_empty_docker_success_and_wrong_harbor_version(self) -> None:
+        from taskforge.cli import doctor
+
+        for docker_version, harbor_version, ready in (
+            ("29.6.1", "0.25.0", True),
+            ("", "0.25.0", False),
+            ("ERROR: server unavailable", "0.25.0", False),
+            ("29.6.1", "0.24.0", False),
+        ):
+
+            def command(argv, **kwargs):
+                output = {"docker": docker_version, "harbor": harbor_version}.get(
+                    argv[0], "available"
+                )
+                return Execution(argv, 0, output, "", 0)
+
+            with (
+                self.subTest(docker=docker_version, harbor=harbor_version),
+                patch("taskforge.cli.run", side_effect=command),
+                patch("taskforge.sandbox.DockerSandbox.preflight", return_value=self.config.image),
+            ):
+                self.assertEqual(doctor(self.config)["ready"], ready)
+
+    def test_doctor_missing_image_and_offline_model_are_not_ready(self) -> None:
+        from taskforge.cli import doctor
+
+        config = dataclasses.replace(self.config, provider="ollama")
+        with (
+            patch("taskforge.ollama.OllamaClient.status", return_value={"ready": False}),
+            patch("taskforge.cli.run", return_value=Execution([], 1, "", "unavailable", 0)),
+            patch("taskforge.sandbox.DockerSandbox.preflight", side_effect=OSError("unavailable")),
+        ):
+            result = doctor(config)
+        self.assertFalse(result["ready"])
+        self.assertFalse(result["checks"]["provider"]["ok"])
+        self.assertFalse(result["checks"]["image"]["ok"])
+
+    def test_cli_fixture_output_does_not_claim_evaluation(self) -> None:
+        output = io.StringIO()
+        with patch("taskforge.cli.load_config", return_value=self.config), redirect_stdout(output):
+            code = main(["fixture", "--output", str(self.path / "manual-fixture"), "--json"])
+        self.assertEqual(code, 0)
+        self.assertTrue(json.loads(output.getvalue())["manual"])
+        self.assertFalse(json.loads(output.getvalue())["evaluated"])
+
 
 class PureTests(unittest.TestCase):
     def test_junit_assertion_failure_counts_as_absent(self) -> None:

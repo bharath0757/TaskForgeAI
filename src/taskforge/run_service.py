@@ -207,7 +207,7 @@ class RunService:
                 "shortfall": "rejected",
                 "blocked": "blocked",
                 "cancelled": "cancelled",
-            }.get(result.get("status"), "failed")
+            }.get(result.get("status", ""), "failed")
             state["accepted"] = result.get("accepted", 0)
         except Cancelled:
             state.update(status="cancelled", reason="Operator cancelled the run")
@@ -389,7 +389,7 @@ class RunService:
     def rejections(self, run_id: str) -> list[dict[str, Any]]:
         self.get(run_id)
         directory = self.directory(run_id)
-        records = []
+        records: list[dict[str, Any]] = []
         discovery = contained(directory, "discovery_rejections.json")
         if discovery.is_file():
             records.extend(

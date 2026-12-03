@@ -1,5 +1,44 @@
 # TaskForge AI
 
+## Current readiness checkpoint - 3 December 2026, after GitHub push
+
+The owner pushed integration/submission through
+54cb3529f10a9a8c6dc06372b2b01d8064ccfcb3; GitHub confirmed the commit. Core CI passed
+on Ubuntu/Windows and Python 3.12/3.13, including package installation and optional
+FastAPI checks. Integrated Studio CI passed. The older browser smoke failed because
+its model inventory fixture still named Qwen while the default changed to Gemma;
+that fixture is corrected without removing assertions.
+
+Fresh local backend verification after fixes: **193 passed, 94 subtests passed,
+58.55 seconds; coverage 86.17% (85% target met)**. One existing collection warning;
+no test failures, errors or skips. Strict mypy, Ruff lint and formatting pass.
+Bandit has zero remaining findings with five explicitly reviewed, narrowly
+suppressed rule instances; see docs/SOURCE_SECURITY_REVIEW.md (or
+SOURCE_SECURITY_REVIEW.md from this directory). The original scan is preserved.
+Extended quality CI now runs on integration pushes and checks all API/development/
+Harbor requirements, package builds and the full API-enabled coverage suite.
+Local audit/build access is still restricted; their fresh CI results remain pending.
+
+Docker recovered after Docker Desktop restart and returned 29.6.1. Fresh manual
+Harbor trials completed Oracle 1.0 and NOP 0.0 at 16:07:28Z and 16:08:08Z, excluded
+from task counts. Real run 20261203T160824-e0dc58b8 failed after 142.50 seconds with
+zero candidates/accepted tasks: one HTTP 500, then two schema-invalid discovery
+responses. This is a failed terminal run, not running work or a gate success.
+
+The generation schema now names all five required Candidate score fields and
+their bounds, required nonempty collections, and acceptance criterion IDs. The
+validator is unchanged in strictness. Private history retains bounded schema
+diagnostics and invalid-output hashes; diagnostics are never fed to sibling
+stages or public events. Prompt version is taskforge-2. A new live run must verify
+this fix before any acceptance claim.
+
+The hosted site remains the approved recorded deployment at
+https://taskforge-studio.vercel.app with its labeled earlier snapshot and zero
+accepted tasks. It has not been switched to live execution. The older checkpoint
+details below are historical where superseded by this section.
+
+
+
 ## Deployed recorded demo - 3 December 2026
 
 Open **https://taskforge-studio.vercel.app**. This standalone Vite deployment shows

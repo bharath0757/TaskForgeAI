@@ -103,10 +103,10 @@ class OllamaSettings:
             raise ContractError("Ollama think must be a boolean or null")
         if not re.fullmatch(r"(?:0|[1-9][0-9]{0,3}[smh])", self.keep_alive):
             raise ContractError("Ollama keep_alive must be 0 or a positive duration such as 5m")
-        for name, low, high in (("temperature", 0, 2), ("top_p", 0.01, 1)):
+        for name, lower, upper in (("temperature", 0, 2), ("top_p", 0.01, 1)):
             value = getattr(self, name)
-            if type(value) not in (int, float) or not low <= value <= high:
-                raise ContractError(f"Ollama {name} must be in {low}..{high}")
+            if type(value) not in (int, float) or not lower <= value <= upper:
+                raise ContractError(f"Ollama {name} must be in {lower}..{upper}")
 
     @property
     def base_url(self) -> str:

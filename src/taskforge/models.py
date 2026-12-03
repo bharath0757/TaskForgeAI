@@ -18,7 +18,8 @@ class ContractError(ValueError):
 
 
 class Status(str, Enum):
-    PASS = "pass"
+    # Public validation status, not a credential.
+    PASS = "pass"  # nosec B105
     FAIL = "fail"
     ERROR = "infrastructure_error"
     SKIPPED = "skipped"
@@ -26,6 +27,7 @@ class Status(str, Enum):
 
 
 T = TypeVar("T")
+CANDIDATE_SCORE_FIELDS = ("testability", "usefulness", "feasibility", "compatibility", "diversity")
 
 
 def parse(cls: type[T], value: Any) -> T:
@@ -50,7 +52,7 @@ def _decode(kind: Any, value: Any, path: str) -> Any:
         if type(value) is not dict:
             raise ContractError(f"{path}: expected object")
         return {_decode(args[0], k, path): _decode(args[1], v, path) for k, v in value.items()}
-    if dataclasses.is_dataclass(kind):
+    if isinstance(kind, type) and dataclasses.is_dataclass(kind):
         if not isinstance(value, dict):
             raise ContractError(f"{path}: expected object")
         fields = {f.name for f in dataclasses.fields(kind)}
@@ -126,7 +128,7 @@ class Candidate:
             nonempty(getattr(self, name), name)
         if not self.evidence:
             raise ContractError("Candidate needs repository evidence")
-        expected = {"testability", "usefulness", "feasibility", "compatibility", "diversity"}
+        expected = set(CANDIDATE_SCORE_FIELDS)
         if set(self.scores) != expected or any(not 0 <= v <= 1 for v in self.scores.values()):
             raise ContractError("Candidate scores must contain all five factors in [0, 1]")
 

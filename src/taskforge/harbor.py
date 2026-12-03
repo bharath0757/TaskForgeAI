@@ -211,7 +211,12 @@ def parse_trial(value: dict[str, Any], agent: str, expected: float) -> float:
     verifier = value.get("verifier_result")
     rewards = verifier.get("rewards", {}) if isinstance(verifier, dict) else {}
     reward = rewards.get("reward") if isinstance(rewards, dict) else None
-    if type(reward) not in (float, int) or not math.isfinite(reward) or reward != expected:
+    if (
+        isinstance(reward, bool)
+        or not isinstance(reward, (float, int))
+        or not math.isfinite(reward)
+        or reward != expected
+    ):
         raise ContractError(f"{agent} expected reward {expected}; received {reward!r}")
     return float(reward)
 

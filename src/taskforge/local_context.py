@@ -7,11 +7,13 @@ import copy
 import dataclasses
 import json
 import re
-from typing import Any, get_args, get_origin, get_type_hints
+from typing import Any, cast, get_args, get_origin, get_type_hints
 
 from taskforge.models import (
+    CANDIDATE_SCORE_FIELDS,
     Candidate,
     ContractError,
+    Criterion,
     FeatureTests,
     Mutant,
     Patch,
@@ -27,6 +29,26 @@ STAGES = {"specification": Specification, "tests": FeatureTests, "patch": Patch,
 def schema_for(kind: Any) -> dict[str, Any]:
     if dataclasses.is_dataclass(kind):
         properties = {key: schema_for(value) for key, value in get_type_hints(kind).items()}
+        if kind in (Candidate, Specification, Criterion, Review):
+            for value in properties.values():
+                if value.get("type") == "string":
+                    value["minLength"] = 1
+        if kind is Candidate:
+            properties["evidence"]["minItems"] = 1
+            properties["scores"] = {
+                "type": "object",
+                "properties": {
+                    name: {"type": "number", "minimum": 0, "maximum": 1}
+                    for name in CANDIDATE_SCORE_FIELDS
+                },
+                "required": list(CANDIDATE_SCORE_FIELDS),
+                "additionalProperties": False,
+            }
+        elif kind is Specification:
+            for name in ("scope", "non_goals", "criteria", "edge_cases"):
+                properties[name]["minItems"] = 1
+        elif kind is Criterion:
+            properties["id"]["pattern"] = "^AC-[1-9][0-9]*$"
         return {
             "type": "object",
             "properties": properties,
@@ -56,10 +78,12 @@ def stage_schema(stage: str) -> dict[str, Any]:
 
 
 def validate_stage(stage: str, response: Any) -> dict[str, Any]:
+    if stage not in STAGES and stage not in ("discovery", "mutants"):
+        raise ContractError("Unsupported Ollama generation stage")
     if not isinstance(response, dict):
         raise ContractError("Stage response must be a JSON object")
     if stage in STAGES:
-        return jsonable(parse(STAGES[stage], response))
+        return cast(dict[str, Any], jsonable(parse(STAGES[stage], response)))
     key, cls = ("candidates", Candidate) if stage == "discovery" else ("mutants", Mutant)
     if set(response) != {key} or not isinstance(response[key], list):
         raise ContractError("Stage response has an invalid collection schema")

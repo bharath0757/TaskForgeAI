@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -65,6 +66,8 @@ def doctor(config: Config) -> dict[str, Any]:
         ok = result.exit_code == 0 and not result.timed_out and not result.error
         if name == "harbor":
             ok = ok and result.stdout.strip() == "0.25.0"
+        elif name == "docker":
+            ok = ok and re.fullmatch(r"\d+\.\d+\.\d+[^\r\n]*", result.stdout.strip()) is not None
         checks[name] = {
             "ok": ok,
             "detail": result.stdout.strip()
@@ -145,7 +148,14 @@ def main(argv: list[str] | None = None) -> int:
             and args.output
         ):
             overrides["output"] = str(args.output.resolve())
-        config = dataclasses.replace(config, **overrides)
+        config = dataclasses.replace(
+            config,
+            repository_path=overrides.get("repository_path", config.repository_path),
+            baseline=overrides.get("baseline", config.baseline),
+            provider=overrides.get("provider", config.provider),
+            model=overrides.get("model", config.model),
+            output=overrides.get("output", config.output),
+        )
         if getattr(args, "max_retries", None) is not None:
             config = dataclasses.replace(
                 config, policy=dataclasses.replace(config.policy, max_repairs=args.max_retries)

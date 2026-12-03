@@ -1,5 +1,12 @@
 # Threat model
 
+Current review: strict validation and public/private boundaries are retained.
+See SOURCE_SECURITY_REVIEW.md for five narrow Bandit annotations with compensating
+controls and hostile-input tests; the assert was replaced with an explicit error.
+Current scan has zero remaining findings, not zero reviewed rule instances.
+Private schema diagnostics are persisted only in provider history and excluded
+from public events and recorded exports. No sibling-stage feedback was added.
+
 ## Recorded hosting boundary - 3 December 2026
 
 The hosted site is static and has no mutation API. It cannot invoke the local

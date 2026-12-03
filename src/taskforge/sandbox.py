@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import tempfile
 import uuid
-import xml.etree.ElementTree as ET
+
+# Size/DTD/entity guards precede the sole parse; hostile XML is regression-tested.
+import xml.etree.ElementTree as ET  # nosec B405
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -53,7 +55,9 @@ def parse_junit(execution: Execution, xml: str) -> TestOutcome:
     try:
         if len(xml) > 5_000_000 or "<!DOCTYPE" in xml or "<!ENTITY" in xml:
             raise ValueError("Unsafe or oversized JUnit XML")
-        root = ET.fromstring(xml)
+        # XML declarations are case-sensitive. Rejecting DTD/ENTITY prevents
+        # expansion and external entities; the size cap bounds plain XML input.
+        root = ET.fromstring(xml)  # nosec B314
         if root.tag not in ("testsuite", "testsuites"):
             raise ValueError("Unexpected JUnit root element")
         cases = list(root.iter("testcase"))
@@ -63,7 +67,8 @@ def parse_junit(execution: Execution, xml: str) -> TestOutcome:
         behavioral = 0
         for case in failures:
             failure = case.find("failure")
-            assert failure is not None
+            if failure is None:
+                raise ValueError("JUnit failure element disappeared")
             message = failure.get("message", "")
             # Only ordinary assertion failures count. Missing imports/APIs must be asserted explicitly.
             if message.startswith(("assert ", "AssertionError")):

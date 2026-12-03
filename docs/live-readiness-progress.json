@@ -1,0 +1,68 @@
+{
+  "observed_at_utc": "2026-12-03T16:14:46.7271160Z",
+  "run_id": "20261203T160824-e0dc58b8",
+  "status": "error",
+  "started_at": "2026-12-03T21:38:24.234074+05:30",
+  "finished_at": "2026-12-03T21:40:46.735275+05:30",
+  "duration_seconds": 142.50185930000043,
+  "accepted": 0,
+  "candidate_attempts": 0,
+  "provider_calls": 3,
+  "reason": "Local model response failed the stage contract",
+  "model": "gemma4:12b",
+  "baseline": "b2e30a175449cfda909ee4fbf4a29a6a071cad53",
+  "image": "sha256:b9ef922bdf5677e68f6663eaff5b81e1c6ac08e21809504a28749c053e4a3fe2",
+  "prompt_version": "taskforge-1",
+  "requests": [
+    {
+      "stage": "discovery",
+      "attempt": 0,
+      "status": "failed",
+      "error_code": "http_500",
+      "duration_seconds": 32.0262316999997,
+      "usage": null
+    },
+    {
+      "stage": "discovery",
+      "attempt": 1,
+      "status": "failed",
+      "error_code": "schema_invalid",
+      "duration_seconds": 65.04095159999997,
+      "usage": {
+        "prompt_eval_count": 3741,
+        "eval_count": 193,
+        "total_duration": 65005909300,
+        "load_duration": 18635128500,
+        "prompt_eval_duration": 9275182000,
+        "eval_duration": 37069706000,
+        "tokens_per_second": 5.2064076256768805
+      }
+    },
+    {
+      "stage": "discovery",
+      "attempt": 2,
+      "status": "failed",
+      "error_code": "schema_invalid",
+      "duration_seconds": 42.97248050000053,
+      "usage": {
+        "prompt_eval_count": 3741,
+        "eval_count": 196,
+        "total_duration": 42941583200,
+        "load_duration": 24285900,
+        "prompt_eval_duration": 385785000,
+        "eval_duration": 42513960000,
+        "tokens_per_second": 4.610250374230017
+      }
+    }
+  ],
+  "manual_only": {
+    "nop": {
+      "finished_at": "2026-12-03T16:08:08.088353Z",
+      "reward": 0.0
+    },
+    "oracle": {
+      "finished_at": "2026-12-03T16:07:28.392035Z",
+      "reward": 1.0
+    }
+  }
+}

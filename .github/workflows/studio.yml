@@ -38,3 +38,8 @@ jobs:
         run: |
           export PATH="$GITHUB_WORKSPACE/scripts/ci:$PATH"
           npm run test:e2e
+      - name: Recorded evidence build and browser checks
+        if: steps.frontend.outputs.present == 'true'
+        run: |
+          npm --prefix frontend run build:recorded
+          node scripts/verify-recorded.cjs

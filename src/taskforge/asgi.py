@@ -11,6 +11,7 @@ from typing import Any, AsyncIterator
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware.base import RequestResponseEndpoint
 
 from taskforge.api_contract import openapi
 from taskforge.config import Config
@@ -54,7 +55,7 @@ def create_app(
         return JSONResponse({"error": value}, status_code=code)
 
     @app.middleware("http")
-    async def local_access(request: Request, call_next: Any) -> Response:
+    async def local_access(request: Request, call_next: RequestResponseEndpoint) -> Response:
         host = request.headers.get("host", "")
         expected = {f"127.0.0.1:{port}", f"localhost:{port}"}
         origins = request.headers.getlist("origin")
