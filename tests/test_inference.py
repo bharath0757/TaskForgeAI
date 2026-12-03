@@ -4,8 +4,12 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+from taskforge.config import OllamaSettings, Policy
+from taskforge.control import Cancelled
 from taskforge.inference import InferenceTelemetry
+from taskforge.ollama import OllamaProvider
 
 
 class InferenceTests(unittest.TestCase):
@@ -42,6 +46,37 @@ class InferenceTests(unittest.TestCase):
             self.assertEqual(sink.state["state"], "running")
             self.assertEqual(sink.state["active_requests"], 1)
             self.assertEqual(sink.state["failures"], 1)
+
+    def test_cancelled_inference_clears_active_state_without_retry(self):
+        for exception in (Cancelled(), KeyboardInterrupt()):
+            with (
+                self.subTest(exception=type(exception).__name__),
+                tempfile.TemporaryDirectory() as root,
+            ):
+                sink = InferenceTelemetry(Path(root), "local-model")
+                provider = OllamaProvider(
+                    "local-model",
+                    Policy(max_output_tokens=512),
+                    OllamaSettings(context_window=4096),
+                    event_sink=sink,
+                )
+                status = {
+                    "ready": True,
+                    "selected_model": {"digest": "test-digest", "model_info": {}},
+                    "version": "test-version",
+                }
+                with (
+                    patch.object(provider.client, "status", return_value=status),
+                    patch.object(provider.client, "chat", side_effect=exception),
+                    self.assertRaises(type(exception)),
+                ):
+                    provider.complete("review", {})
+                self.assertEqual(provider.calls, 1)
+                self.assertEqual(provider.history[0]["status"], "cancelled")
+                self.assertEqual(sink.state["active_requests"], 0)
+                self.assertEqual(sink.state["state"], "idle")
+                self.assertEqual(sink.state["failures"], 0)
+                self.assertEqual(sink.state["last_error_code"], "cancelled")
 
 
 if __name__ == "__main__":

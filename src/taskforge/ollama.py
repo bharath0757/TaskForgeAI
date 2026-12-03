@@ -439,7 +439,7 @@ class OllamaProvider:
             self.event_sink(payload)
 
     def complete(self, stage: str, payload: dict[str, Any]) -> dict[str, Any]:
-        from taskforge.control import checkpoint
+        from taskforge.control import Cancelled, checkpoint
 
         checkpoint()
         from taskforge.providers import PROMPT_VERSION, SYSTEM
@@ -594,6 +594,14 @@ class OllamaProvider:
                         ollama_version=status["version"],
                     )
                     return result
+                except (Cancelled, KeyboardInterrupt):
+                    record.update(
+                        status="cancelled",
+                        error_code="cancelled",
+                        duration_seconds=time.monotonic() - started,
+                    )
+                    self._event("cancelled", record, error_code="cancelled")
+                    raise
                 except OllamaError as exc:
                     record.update(
                         status="failed",

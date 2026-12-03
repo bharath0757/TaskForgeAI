@@ -45,12 +45,14 @@ class InferenceTelemetry:
                 self.active.add(request_id)
                 self.state["requests"] += 1
                 self.state["last_error_code"] = None
-            if kind in ("completed", "failed") and request_id not in self.finished:
+            if kind in ("completed", "failed", "cancelled") and request_id not in self.finished:
                 self.finished.add(request_id)
                 self.active.discard(request_id)
                 if kind == "failed":
                     self.state["failures"] += 1
                     self.state["last_error_code"] = event.get("error_code")
+                elif kind == "cancelled":
+                    self.state["last_error_code"] = "cancelled"
                 for key in ("prompt_tokens", "completion_tokens"):
                     value = event.get(key)
                     if type(value) is int and value >= 0:

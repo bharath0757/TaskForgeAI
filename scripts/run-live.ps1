@@ -53,8 +53,10 @@ $taskforgeSource = $taskforgeSource -replace '(?m)^candidate_multiplier = 3$', (
 [IO.File]::WriteAllText($taskforgeConfig, $taskforgeSource, [Text.UTF8Encoding]::new($false))
 uv run --no-sync --python $taskforgePython taskforge doctor --config $taskforgeConfig --json
 if ($LASTEXITCODE -ne 0) { throw 'Prerequisite checks did not pass; no generation was accepted.' }
+Write-Host 'Running the manual Harbor Oracle and NOP checks. This fixture is not a generated task.'
 uv run --no-sync --python $taskforgePython taskforge benchmark tasks/manual-smoke --output jobs/manual-smoke-live --json
 if ($LASTEXITCODE -ne 0) { throw 'Manual Harbor smoke failed; it is not a generated task.' }
+Write-Host "Starting automated generation with $Model. Actual inference progress: evidence/inference/status.json"
 uv run --no-sync --python $taskforgePython taskforge generate --config $taskforgeConfig --count $Count --json
 $taskforgeExit = $LASTEXITCODE
 uv run --no-sync --python $taskforgePython taskforge report --config $taskforgeConfig --output evidence/dashboard.html --json
