@@ -1,8 +1,23 @@
-# Implementation status — 2026-12-02
+# Implementation status — 2026-12-04
 
 **Project:** TaskForge AI · **Team:** GB Solutions · **Leader:** G Bharath
 
-This is a working implementation checkpoint with verified cross-platform core CI and a real hosted Harbor smoke evaluation. It is not a completed hackathon submission. Actual accepted Click tasks: **0**. The committed smoke summary records **2 actual manual-fixture Harbor trials**, with **Oracle 1.0 / NOP 0.0** and no recorded trial exceptions; the subsequent rerun also passed.
+Integrated product on `main` (`D:\TaskForgeAI`) with verified Windows Docker Desktop (`29.6.1`), Harbor `0.25.0`, Ollama `0.40.20` (`gemma4:12b`), Click `b2e30a175449cfda909ee4fbf4a29a6a071cad53` in `D:\click`, and recorded Studio snapshot. Actual accepted generated Click tasks: **0**. Manual Harbor fixture trials (`tasks/manual-smoke` -> `jobs/manual-smoke` and `jobs/manual-smoke-live`) pass with **Oracle 1.0 / NOP 0.0** and no trial exceptions.
+
+## Completed and verified (2026-12-04)
+
+- Reconciled `D:\TaskForgeAI` onto `main` (`origin/integration/submission` integrated cleanly while preserving `.taskforge/` and gitignoring `.venv/`, `evidence/`, `jobs/`, `configs/*.local.toml`).
+- Fixed Windows/Linux runtime compatibility:
+  - Enforced LF line endings for `*.sh` and `scripts/ci/py` via `.gitattributes`.
+  - Installed `less` in `scripts/validation-image.Dockerfile` (`taskforge-validation:dev`, `sha256:37c86c4c7b99d8efd0f64285caea374f40997aea43bf563d27d811ebe9a66934`) so Click pager tests pass inside Docker.
+  - Added upstream regression skip-identity matching (`same_skips` / `regression_passed`) across `src/taskforge/sandbox.py`, `src/taskforge/validation.py`, and `src/taskforge/harbor.py`, plus `pyproject.toml` config (`-c /repo/pyproject.toml`) and `_harbor_base_image` digest tag resolution for Harbor 0.25.0 `docker compose build`.
+  - Added deterministic unified-diff normalization (`normalize_diff`), balanced module sampling (`local_context.py`), self-describing stage hints (`generation.py`), and stateless test-class unwrapping without relaxing gates `G01`–`G12` or stage isolation.
+- Verified Windows runtime directly:
+  - Click baseline G03 Docker regression: `1686` tests, `0` failures, `0` errors, `25` upstream Linux skips, exit code `0`.
+  - Real `scripts/ollama_smoke.py`: passed in `61.21s` (`gemma4:12b`).
+  - Live Click generation (`20261204T135229-4e960e95`): discovered `3` candidates (`formatting`, `termui`, `exceptions`), passed specification and `tests` validation on `tf-b175fd765886`, cancelled during `patch` at user request to finalize delivery (`accepted: 0`).
+- Exported `frontend/public/recorded-evidence.json` and rebuilt `npm --prefix frontend run build` and `build:recorded`.
+- Verified `ruff check src tests`, `ruff format --check src tests`, `mypy src/taskforge`, `bandit -r src/taskforge`, and `scripts/check_secrets.py`.
 
 ## Completed and verified
 

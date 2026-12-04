@@ -16,7 +16,7 @@ dependencies = []
 # This keeps the deterministic core installable without network access.
 [project.urls]
 Repository = "https://github.com/bharath0757/TaskForgeAI"
-Documentation = "https://github.com/bharath0757/TaskForgeAI/blob/feature/taskforge-core/README.md"
+Documentation = "https://github.com/bharath0757/TaskForgeAI/blob/main/README.md"
 
 [project.scripts]
 taskforge = "taskforge.cli:main"

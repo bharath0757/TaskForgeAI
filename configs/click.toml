@@ -26,12 +26,12 @@ memory_mb = 2048
 pids = 128
 max_requests = 100
 max_output_tokens = 4096
-request_timeout = 300
+request_timeout = 1200
 request_retries = 2
 
 [ollama]
 endpoint = "http://127.0.0.1:11434"
-context_window = 16384
+context_window = 32768
 concurrency = 1
 stream = true
 think = false

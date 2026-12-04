@@ -1,36 +1,42 @@
 # TaskForge AI
 
-## Final handoff - 3 December 2026
+## Current checkpoint - 4 December 2026
 
-Generation was stopped at the owner's request. No run is active. Genuine accepted
-tasks: **0**. The last real run discovered three candidates and was cancelled
-during specification; no mandatory validation gates or generated-task Harbor
-trials completed. Manual Harbor rewards remain Oracle **1.0**, NOP **0.0**.
+**GB Solutions · Team leader: G Bharath · Innodata AI Hackathon · Track 1**
 
-Verified code checkpoint: **1dcc72cc1a577b0873410de989704823764b74f9** on
-integration/submission. All four verification workflows pass (core, extended
-quality, legacy browser smoke, integrated Studio). The conditional cloud Ollama
-workflow is skipped, not counted as a pass. Fresh local suite: **194 passed**,
-**86.19% coverage**, 87.33 seconds; one collection warning. Dependency audit,
-Ruff, strict mypy, Bandit with five documented narrow suppressions, secret-pattern
-scan and package build pass. Frontend: 12 unit tests, 3 Playwright tests,
-71 recorded browser checks, 22 dark/light axe audits with zero violations.
+Integrated codebase is reconciled on `main` in `D:\TaskForgeAI` with sibling Click
+baseline `b2e30a175449cfda909ee4fbf4a29a6a071cad53` (provisional) in `D:\click`.
+Windows Docker Desktop (`29.6.1`, `taskforge-validation:dev` image
+`sha256:37c86c4c7b99d8efd0f64285caea374f40997aea43bf563d27d811ebe9a66934`), Harbor
+`0.25.0`, and Ollama `0.40.20` (`gemma4:12b`) are verified live:
 
-Production: https://taskforge-studio.vercel.app (previously approved snapshot).
-Verified Git preview: https://taskforge-studio-fxf0eo17l-bharath0757s-projects.vercel.app
-(three terminal recorded runs, zero accepted tasks, execution offline).
-HTTPS document, SPA route and snapshot return 200; tested API/private artifact
-paths return 404. Protection remains enabled. Interactive preview verification
-requires authorized access; temporary sharing was not approved. No backend is
-publicly exposed. The preview has not been promoted to production.
+- **Manual Harbor 0.25.0 smoke (`tasks/manual-smoke` -> `jobs/manual-smoke-live`):**
+  Oracle `1.0`, NOP `0.0` (manual fixture; excluded from generated-task counts).
+- **Click baseline G03 regression inside Docker sandbox (`1686` tests):** `1686`
+  executed, `0` failures, `0` errors, `25` upstream Linux skips, exit code `0`.
+- **Live Ollama structured smoke (`scripts/ollama_smoke.py`):** passed in `61.21s`
+  with `gemma4:12b`.
+- **Live Click generation (`20261204T135229-4e960e95`):** discovered `3` diverse
+  candidates across `formatting`, `termui`, and `exceptions`; candidate
+  `tf-b175fd765886` passed specification and `tests` validation and was cancelled
+  during `patch` generation at the owner's request to prioritize delivery. Genuine
+  accepted Click tasks: **0**.
+- **Recorded snapshot (`frontend/public/recorded-evidence.json`):** exported from real
+  local evidence (`1` cancelled run, `3` candidates, `0` accepted, manual Harbor
+  Oracle `1.0` / NOP `0.0`); `npm --prefix frontend run build` and `build:recorded`
+  rebuilt cleanly.
+- **Static checks:** `ruff check src tests`, `ruff format --check src tests`,
+  `mypy src/taskforge`, `bandit -r src/taskforge`, and `scripts/check_secrets.py` pass.
 
-The demo records the actual local recorded-mode build of the same source, with
-captions and no fabricated results. Reproduce it with
-`npm --prefix frontend run build:recorded`, then `node scripts/record-demo.cjs`.
-It requires the installed Playwright Chromium browser. The video demonstrates
-the working interface, not completed generation. This is an interface/demo
-handoff; the benchmark challenge is **not complete**. Earlier checkpoints below
-remain historical. Do not resume generation unless the owner asks.
+Generate. Verify. Package. Repeat.
+
+TaskForge AI discovers feature-development opportunities in a pinned Python
+repository, generates specifications, independent tests and reference patches,
+then validates candidates through twelve mandatory gates. TaskForge Studio is
+the React interface for actual run evidence. Track 2 is outside this project.
+
+Manual fixtures and mocks never count toward the proposed target of 3–5 accepted
+generated tasks. Historical checkpoints below remain preserved for provenance.
 
 ## Current readiness checkpoint - 3 December 2026, 22:00 IST
 
@@ -135,9 +141,8 @@ toward the proposed target of 3–5 accepted generated tasks.
 
 ## Setup and startup
 
-Use local branch `integration/submission` in `D:\workspace\taskforge-submission`.
-`main` has not changed. These local branch commits must be pushed before another
-machine can clone them. With Python 3.12+, Git, Node/npm and network access:
+Use local branch `main` in `D:\TaskForgeAI` (with sibling Click checkout in `D:\click`).
+With Python 3.12+, Git, Node/npm and Docker Desktop running:
 
 ```powershell
 uv sync --locked
@@ -183,7 +188,7 @@ After the direct Gemma test responds, check structured JSON through TaskForge's
 actual adapter in normal PowerShell:
 
 ```powershell
-cd D:\workspace\taskforge-submission
+cd D:\TaskForgeAI
 .\.venv\Scripts\python.exe .\scripts\ollama_smoke.py
 ```
 

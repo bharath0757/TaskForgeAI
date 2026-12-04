@@ -7,6 +7,7 @@ No provider, Docker, Harbor, production evidence, or API key is used.
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import threading
 from pathlib import Path
@@ -19,7 +20,6 @@ from taskforge.config import Config
 from taskforge.evidence import write_json
 from taskforge.models import Candidate, Status, Validation
 from taskforge.server import make_server
-
 
 ARTIFACTS = Path(".taskforge/ui-artifacts")
 BASELINE = "a" * 40
@@ -134,6 +134,33 @@ def no_page_overflow(page: Page, view: str) -> None:
         raise AssertionError("Page overflow: " + json.dumps(dimensions, indent=2))
 
 
+def _launch_chromium(playwright: Any):
+    try:
+        return playwright.chromium.launch(headless=True)
+    except PlaywrightError as exc:
+        if "Executable doesn't exist" not in str(exc):
+            raise
+        local = os.environ.get("LOCALAPPDATA")
+        roots = [
+            Path(local) / "ms-playwright" if local else Path.home() / ".cache" / "ms-playwright",
+            Path.home() / ".cache" / "ms-playwright",
+        ]
+        patterns = (
+            "chromium_headless_shell-*/chrome-headless-shell-win64/chrome-headless-shell.exe",
+            "chromium_headless_shell-*/chrome-linux/headless_shell",
+            "chromium-*/chrome-win64/chrome.exe",
+            "chromium-*/chrome-linux/chrome",
+        )
+        for root in roots:
+            if not root.is_dir():
+                continue
+            for pattern in patterns:
+                matches = sorted(root.glob(pattern), reverse=True)
+                if matches:
+                    return playwright.chromium.launch(headless=True, executable_path=str(matches[0]))
+        raise
+
+
 def main() -> None:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     browser_errors: list[str] = []
@@ -172,7 +199,7 @@ def main() -> None:
         page: Page | None = None
         try:
             with sync_playwright() as playwright:
-                browser = playwright.chromium.launch(headless=True)
+                browser = _launch_chromium(playwright)
                 context = browser.new_context(viewport={"width": 1440, "height": 1000},
                                               reduced_motion="reduce", locale="en-US")
                 page = context.new_page()

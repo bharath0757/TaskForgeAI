@@ -27,6 +27,7 @@ class TestOutcome:
     failed_names: list[str]
     # None exists only for trusted injected test doubles. Real pytest parsing always records names.
     test_names: list[str] | None = None
+    skipped_names: list[str] | None = None
 
     @property
     def passed(self) -> bool:
@@ -36,6 +37,17 @@ class TestOutcome:
             and not self.execution.timed_out
             and self.tests > 0
             and self.failures == self.errors == self.skipped == 0
+        )
+
+    @property
+    def regression_passed(self) -> bool:
+        return (
+            self.execution.exit_code == 0
+            and not self.execution.error
+            and not self.execution.timed_out
+            and self.tests > 0
+            and self.tests > self.skipped
+            and self.failures == self.errors == 0
         )
 
     @property
@@ -79,6 +91,11 @@ def parse_junit(execution: Execution, xml: str) -> TestOutcome:
         identities = [case.get("classname", "") + "::" + name for case, name in zip(cases, names)]
         if len(set(identities)) != len(identities):
             raise ValueError("Duplicate JUnit test case identities")
+        skipped_identities = [
+            identity
+            for case, identity in zip(cases, identities)
+            if case.find("skipped") is not None
+        ]
         return TestOutcome(
             execution,
             len(cases),
@@ -88,6 +105,7 @@ def parse_junit(execution: Execution, xml: str) -> TestOutcome:
             behavioral,
             [case.get("name", "") for case in failures],
             identities,
+            skipped_identities,
         )
     except (ET.ParseError, ValueError) as exc:
         execution.error = f"Missing or invalid pytest evidence: {exc}"

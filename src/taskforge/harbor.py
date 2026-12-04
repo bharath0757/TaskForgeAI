@@ -7,6 +7,7 @@ Runtime verification still requires the exact installed Harbor version and Docke
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import shutil
 import uuid
@@ -53,7 +54,8 @@ def check(target, name):
     directory = Path(tempfile.mkdtemp(prefix="taskforge-verifier-"))
     directory.chmod(0o777)
     report = directory / (name + ".xml")
-    process = subprocess.Popen([sys.executable, "-m", "pytest", target, "-q",
+    extra = ["-c", "/repo/pyproject.toml"] if name == "regression" and Path("/repo/pyproject.toml").is_file() else []
+    process = subprocess.Popen([sys.executable, "-m", "pytest", target, *extra, "-q",
         "-p", "no:cacheprovider", "--junitxml=" + str(report),
         "--basetemp=" + str(directory / "pytest")], cwd="/repo",
         user=65534, group=65534, extra_groups=[], start_new_session=True,
@@ -76,14 +78,28 @@ def check(target, name):
         raise RuntimeError("Unsafe XML")
     cases = list(ET.fromstring(xml).iter("testcase"))
     (out / (name + ".xml")).write_text(xml)
-    if not cases or any(c.find("error") is not None or c.find("skipped") is not None for c in cases):
-        raise RuntimeError("Empty, errored or skipped test suite")
+    if not cases or any(c.find("error") is not None for c in cases):
+        raise RuntimeError("Empty or errored test suite")
+    skipped_cases = [c for c in cases if c.find("skipped") is not None]
     failures = [c.find("failure") for c in cases if c.find("failure") is not None]
     if name == "feature":
+        if skipped_cases:
+            raise RuntimeError("Feature tests cannot be skipped")
         required = set(__REQUIRED_TESTS__)
         executed = {c.get("name", "").split("[", 1)[0] for c in cases}
         if executed != required:
             raise RuntimeError("Required feature tests were not all executed")
+    elif name == "regression":
+        if len(skipped_cases) >= len(cases):
+            raise RuntimeError("All regression tests were skipped")
+        expected_skips = __EXPECTED_REGRESSION_SKIPS__
+        if expected_skips is not None:
+            actual_skips = sorted(
+                c.get("classname", "").removeprefix("regression.") + "::" + c.get("name", "")
+                for c in skipped_cases
+            )
+            if actual_skips != expected_skips:
+                raise RuntimeError("Regression skipped tests changed from baseline")
     if process.returncode == 0 and failures:
         raise RuntimeError("Inconsistent pytest results")
     if process.returncode == 1 and (not failures or any(not f.get("message", "").startswith(
@@ -116,7 +132,48 @@ def instruction(bundle: Bundle) -> str:
     )
 
 
-def stage_package(bundle: Bundle, config: Config, repository: Repository, target: Path) -> None:
+def _harbor_base_image(image: str) -> str:
+    """Resolve a bare sha256 image ID to a BuildKit-compatible repo@sha256 or tag reference."""
+    if not image.startswith("sha256:"):
+        return image
+    inspected = run(
+        [
+            "docker",
+            "image",
+            "inspect",
+            image,
+            "--format",
+            "{{json .RepoDigests}}\n{{json .RepoTags}}",
+        ],
+        timeout=15,
+    )
+    if inspected.exit_code != 0 or inspected.error or inspected.timed_out:
+        return image
+    lines = inspected.stdout.splitlines()
+    try:
+        digests = json.loads(lines[0]) if lines else []
+        if isinstance(digests, list):
+            for entry in digests:
+                if isinstance(entry, str) and entry.endswith("@" + image):
+                    return entry
+        tags = json.loads(lines[1]) if len(lines) > 1 else []
+        if isinstance(tags, list):
+            for entry in tags:
+                if isinstance(entry, str) and entry and "<none>" not in entry:
+                    return entry
+    except (ValueError, IndexError):
+        pass
+    return image
+
+
+def stage_package(
+    bundle: Bundle,
+    config: Config,
+    repository: Repository,
+    target: Path,
+    *,
+    expected_regression_skips: list[str] | None = None,
+) -> None:
     """Stage privately for G12. This function does not mark anything accepted."""
     if target.exists():
         raise ContractError("Refusing to overwrite an existing Harbor task directory")
@@ -155,8 +212,9 @@ network_mode = "no-network"
         encoding="utf-8",
         newline="\n",
     )
+    base_image = _harbor_base_image(config.image)
     (target / "environment" / "Dockerfile").write_text(
-        f"FROM {config.image}\nUSER root\nCOPY repo /repo\n"
+        f"FROM {base_image}\nUSER root\nCOPY repo /repo\n"
         "RUN chown -R 65534:65534 /repo\nWORKDIR /repo\n"
         "ENV PYTHONPATH=/repo/src PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1\n"
         "USER 65534:65534\n",
@@ -187,7 +245,16 @@ network_mode = "no-network"
     required_tests = sorted(
         {name for names in bundle.tests.traceability.values() for name in names}
     )
-    verifier_source = VERIFIER.replace("__REQUIRED_TESTS__", repr(required_tests))
+    reg_prefix = config.regression_dir.strip("/").replace("/", ".") + "."
+    normalized_skips = (
+        sorted(item.removeprefix(reg_prefix) for item in expected_regression_skips)
+        if expected_regression_skips is not None
+        else None
+    )
+    verifier_source = VERIFIER.replace("__REQUIRED_TESTS__", repr(required_tests)).replace(
+        "__EXPECTED_REGRESSION_SKIPS__",
+        repr(normalized_skips),
+    )
     (target / "tests" / "verifier.py").write_text(verifier_source, encoding="utf-8", newline="\n")
     (target / "tests" / "test.sh").write_text(
         "#!/bin/sh\nset -eu\nexec python /tests/verifier.py\n", encoding="utf-8", newline="\n"

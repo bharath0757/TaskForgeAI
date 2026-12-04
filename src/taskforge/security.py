@@ -6,7 +6,7 @@ import ast
 import re
 from pathlib import Path, PurePosixPath
 
-from taskforge.models import Bundle, ContractError
+from taskforge.models import Bundle, ContractError, FeatureTests, Specification
 
 
 def safe_relative(value: str) -> str:
@@ -95,9 +95,9 @@ def redact(text: str, secrets: tuple[str, ...] = ()) -> str:
     return text
 
 
-def inspect_tests(bundle: Bundle) -> None:
+def inspect_tests_spec(specification: Specification, tests: FeatureTests) -> None:
     try:
-        tree = ast.parse(bundle.tests.source)
+        tree = ast.parse(tests.source)
     except SyntaxError as exc:
         raise ContractError(f"Malformed feature tests: {exc.msg}") from exc
     definitions = [
@@ -108,11 +108,11 @@ def inspect_tests(bundle: Bundle) -> None:
         raise ContractError("Duplicate test function names overwrite earlier behavior checks")
     if not functions:
         raise ContractError("Feature tests need top-level test_ functions")
-    criteria = {c.id for c in bundle.specification.criteria}
-    if set(bundle.tests.traceability) != criteria:
+    criteria = {c.id for c in specification.criteria}
+    if set(tests.traceability) != criteria:
         raise ContractError("Traceability must cover exactly every acceptance criterion")
-    mapped = {name for names in bundle.tests.traceability.values() for name in names}
-    if mapped != set(functions) or any(not v for v in bundle.tests.traceability.values()):
+    mapped = {name for names in tests.traceability.values() for name in names}
+    if mapped != set(functions) or any(not v for v in tests.traceability.values()):
         raise ContractError("Every criterion and test must have a traceability entry")
     for function in functions.values():
         if not any(isinstance(node, ast.Assert) for node in ast.walk(function)):
@@ -147,8 +147,12 @@ def inspect_tests(bundle: Bundle) -> None:
         "mark.skip",
         "mark.xfail",
     ):
-        if marker in bundle.tests.source:
+        if marker in tests.source:
             raise ContractError(f"Feature tests contain forbidden content: {marker}")
+
+
+def inspect_tests(bundle: Bundle) -> None:
+    inspect_tests_spec(bundle.specification, bundle.tests)
 
 
 def inspect_bundle(bundle: Bundle, source_dir: str, min_mutants: int, max_mutants: int) -> None:

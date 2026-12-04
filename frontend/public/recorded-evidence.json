@@ -22,46 +22,80 @@
   },
   "runs": [
     {
-      "status": "shortfall",
-      "requested": 1,
-      "accepted": 0,
-      "mock": false,
-      "dry_run": false,
-      "duration_seconds": 93.16881770000145,
-      "candidate_count": 0,
-      "started_at": "2026-12-03T16:19:37.037832+00:00",
-      "run_id": "20261203T161937-07a17087",
-      "finished_at": "2026-12-03T16:21:10.205498+00:00"
-    },
-    {
-      "status": "error",
-      "requested": 1,
-      "accepted": 0,
-      "mock": false,
-      "dry_run": false,
-      "duration_seconds": 142.50185930000043,
-      "candidate_count": null,
-      "started_at": "2026-12-03T16:08:24.234074+00:00",
-      "run_id": "20261203T160824-e0dc58b8",
-      "finished_at": "2026-12-03T16:10:46.735275+00:00"
-    },
-    {
       "status": "cancelled",
       "requested": 1,
       "accepted": 0,
       "mock": false,
       "dry_run": false,
-      "duration_seconds": 607.8543321000006,
-      "candidate_count": null,
-      "started_at": "2026-12-03T14:38:42.967368+00:00",
-      "run_id": "20261203T143842-c9076a84",
-      "finished_at": "2026-12-03T14:48:50.820477+00:00"
+      "duration_seconds": null,
+      "candidate_count": 3,
+      "started_at": "2026-12-04T13:52:29.868784+00:00",
+      "run_id": "20261204T135229-4e960e95",
+      "finished_at": "2026-12-04T14:06:37.192332+00:00"
     }
   ],
-  "candidates": [],
+  "candidates": [
+    {
+      "id": "tf-4c11883b3a28",
+      "run_id": "20261204T135229-4e960e95",
+      "attempt": "",
+      "status": "pending",
+      "mock": false,
+      "baseline": "b2e30a175449cfda909ee4fbf4a29a6a071cad53",
+      "artifact_hash": null,
+      "mutation_total": 0,
+      "mutation_killed": 0,
+      "mutation_score": null,
+      "oracle_reward": null,
+      "nop_reward": null,
+      "title": "tf-4c11883b3a28",
+      "family": "Recorded candidate",
+      "score": null,
+      "rationale": "Private specifications and review details are not published.",
+      "gates": []
+    },
+    {
+      "id": "tf-b175fd765886",
+      "run_id": "20261204T135229-4e960e95",
+      "attempt": "",
+      "status": "pending",
+      "mock": false,
+      "baseline": "b2e30a175449cfda909ee4fbf4a29a6a071cad53",
+      "artifact_hash": null,
+      "mutation_total": 0,
+      "mutation_killed": 0,
+      "mutation_score": null,
+      "oracle_reward": null,
+      "nop_reward": null,
+      "title": "tf-b175fd765886",
+      "family": "Recorded candidate",
+      "score": null,
+      "rationale": "Private specifications and review details are not published.",
+      "gates": []
+    },
+    {
+      "id": "tf-b64c9c9aec06",
+      "run_id": "20261204T135229-4e960e95",
+      "attempt": "",
+      "status": "pending",
+      "mock": false,
+      "baseline": "b2e30a175449cfda909ee4fbf4a29a6a071cad53",
+      "artifact_hash": null,
+      "mutation_total": 0,
+      "mutation_killed": 0,
+      "mutation_score": null,
+      "oracle_reward": null,
+      "nop_reward": null,
+      "title": "tf-b64c9c9aec06",
+      "family": "Recorded candidate",
+      "score": null,
+      "rationale": "Private specifications and review details are not published.",
+      "gates": []
+    }
+  ],
   "summary": {
-    "runs": 3,
-    "candidates": 0,
+    "runs": 1,
+    "candidates": 3,
     "accepted": 0,
     "rejected": 0,
     "active": 0,
@@ -74,43 +108,33 @@
   ],
   "_source": "recorded",
   "recording": {
-    "exported_at": "2026-12-03T16:27:53.808310+00:00",
+    "exported_at": "2026-12-04T14:06:37.685760+00:00",
     "execution_available": false,
     "source_records": [
       {
         "record": "run.json",
-        "run_id": "20261203T161937-07a17087",
-        "sha256": "c4d95859ca05bd7421892f558215b198904aba72decabadbd5edac16e0acf685"
-      },
-      {
-        "record": "run.json",
-        "run_id": "20261203T160824-e0dc58b8",
-        "sha256": "a09f24c23c8d1b719a9301030f38a7e016a9f58d14db9bfc623137239a83dbbd"
-      },
-      {
-        "record": "run.json",
-        "run_id": "20261203T143842-c9076a84",
-        "sha256": "2a06a4a22d53359844e17f6c533d562d091595e42d1ca09f88817dc723216625"
+        "run_id": "20261204T135229-4e960e95",
+        "sha256": "99fb0abb884f811e6e730a4b4faf64a8102c03b805130efd45ce3fee616660f0"
       },
       {
         "record": "manual-harbor-results",
-        "sha256": "38162968e81ae25e1f428bcd5dfa387198c60ffeba5510cf2cf0b0b8ddac56e3"
+        "sha256": "cd7c0ac7f7f8cf503effc440cdd2756cd3eba5573ea7bd5d4241bccd989999c7"
       }
     ],
     "manual_harbor_trials": [
       {
         "agent": "oracle",
         "reward": 1.0,
-        "started_at": "2026-12-03T16:17:56.065395Z",
-        "finished_at": "2026-12-03T16:18:31.438158Z",
+        "started_at": "2026-12-04T13:50:53.304391Z",
+        "finished_at": "2026-12-04T13:51:23.757673Z",
         "fixture": "manual-smoke",
         "counts_as_generated": false
       },
       {
         "agent": "nop",
         "reward": 0.0,
-        "started_at": "2026-12-03T16:18:56.271228Z",
-        "finished_at": "2026-12-03T16:19:24.705937Z",
+        "started_at": "2026-12-04T13:51:47.039307Z",
+        "finished_at": "2026-12-04T13:52:13.536055Z",
         "fixture": "manual-smoke",
         "counts_as_generated": false
       }

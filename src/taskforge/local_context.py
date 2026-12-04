@@ -238,9 +238,29 @@ def fit_context(
             for symbol in symbols:
                 if isinstance(symbol, dict):
                     symbol.pop("docstring", None)
-            while len(symbols) > 1 and estimated_tokens([system, schema, data]) > budget:
-                symbols.pop()
-                index["files"] = citation_paths()
+            if estimated_tokens([system, schema, data]) > budget and len(symbols) > 1:
+                from collections import Counter
+
+                counts: Counter[str] = Counter(
+                    str(s.get("file", "")) for s in symbols if isinstance(s, dict)
+                )
+                while len(symbols) > 1 and estimated_tokens([system, schema, data]) > budget:
+                    # Drop from the over-represented module first so compact modules remain visible.
+                    drop_index = max(
+                        range(len(symbols)),
+                        key=lambda i: (
+                            counts[
+                                str(symbols[i].get("file", ""))
+                                if isinstance(symbols[i], dict)
+                                else ""
+                            ],
+                            i,
+                        ),
+                    )
+                    removed = symbols.pop(drop_index)
+                    if isinstance(removed, dict):
+                        counts[str(removed.get("file", ""))] -= 1
+                    index["files"] = citation_paths()
         removals.append("index narrowed to fitting public API symbols")
     after = estimated_tokens([system, schema, data])
     if after > budget:

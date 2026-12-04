@@ -28,6 +28,15 @@ def same_collection(first: TestOutcome, second: TestOutcome) -> bool:
     )
 
 
+def same_skips(baseline: TestOutcome, current: TestOutcome) -> bool:
+    """Require any baseline platform/xfail skips in upstream regressions to stay identical."""
+    if current.skipped != baseline.skipped:
+        return False
+    if baseline.skipped_names is None or current.skipped_names is None:
+        return True
+    return sorted(baseline.skipped_names) == sorted(current.skipped_names)
+
+
 def complete_feature_collection(outcome: TestOutcome, bundle: Bundle) -> bool:
     if outcome.test_names is None:  # Trusted sandbox injection used only by offline unit tests.
         return True
@@ -128,8 +137,26 @@ def validate(
         )
         return good
 
-    def test_gate(name: str, outcome: TestOutcome, absent: bool = False) -> bool:
-        good = outcome.absent if absent else outcome.passed
+    def test_gate(
+        name: str,
+        outcome: TestOutcome,
+        absent: bool = False,
+        *,
+        is_regression: bool = False,
+        regression_baseline: TestOutcome | None = None,
+    ) -> bool:
+        if absent:
+            good = outcome.absent
+        elif is_regression:
+            good = outcome.regression_passed and (
+                regression_baseline is None
+                or (
+                    same_collection(regression_baseline, outcome)
+                    and same_skips(regression_baseline, outcome)
+                )
+            )
+        else:
+            good = outcome.passed
         if name in ("G04", "G06") and not complete_feature_collection(outcome, bundle):
             good = False
             outcome.execution.error = (
@@ -196,7 +223,7 @@ def validate(
                 bundle.tests.source, encoding="utf-8", newline="\n"
             )
             baseline_regression = sandbox.tests(baseline, verifier, feature=False)
-            if not test_gate("G03", baseline_regression):
+            if not test_gate("G03", baseline_regression, is_regression=True):
                 return report
             active = begin("G04")
             before = sandbox.tests(baseline, verifier)
@@ -237,7 +264,16 @@ def validate(
                 after_regression.execution.error = (
                     "Regression test collection changed after applying the patch"
                 )
-            if not test_gate("G07", after_regression):
+            elif not same_skips(baseline_regression, after_regression):
+                after_regression.execution.error = (
+                    "Regression skipped-test set changed after applying the patch"
+                )
+            if not test_gate(
+                "G07",
+                after_regression,
+                is_regression=True,
+                regression_baseline=baseline_regression,
+            ):
                 return report
             active = begin("G08")
             mutation_results = []
@@ -249,6 +285,8 @@ def validate(
                 outcome = sandbox.tests(mutant_root, verifier)
                 if not same_collection(baseline_regression, regression):
                     regression.execution.error = "Mutant altered regression test collection"
+                elif not same_skips(baseline_regression, regression):
+                    regression.execution.error = "Mutant altered regression skipped-test set"
                 if not same_collection(before, outcome) or not complete_feature_collection(
                     outcome, bundle
                 ):
@@ -263,9 +301,14 @@ def validate(
                 )
                 write_json(output / "mutations.json", mutation_results)
                 # A mutant counts only with intact baseline regressions and a behavioral failure.
-                if regression.passed and (outcome.passed or outcome.absent):
+                regression_ok = (
+                    regression.regression_passed
+                    and same_collection(baseline_regression, regression)
+                    and same_skips(baseline_regression, regression)
+                )
+                if regression_ok and (outcome.passed or outcome.absent):
                     report.mutation_total += 1
-                if not regression.passed or not outcome.absent:
+                if not regression_ok or not outcome.absent:
                     gate(
                         "G08",
                         False,
@@ -309,14 +352,16 @@ def validate(
                 ]
                 write_json(output / f"repeat-{repeat}.json", repeated)
                 if not (
-                    repeated[0].passed
+                    repeated[0].regression_passed
                     and repeated[1].absent
                     and repeated[2].passed
-                    and repeated[3].passed
+                    and repeated[3].regression_passed
                     and same_collection(baseline_regression, repeated[0])
+                    and same_skips(baseline_regression, repeated[0])
                     and same_collection(before, repeated[1])
                     and same_collection(after, repeated[2])
                     and same_collection(baseline_regression, repeated[3])
+                    and same_skips(baseline_regression, repeated[3])
                     and sorted(before.failed_names) == sorted(repeated[1].failed_names)
                 ):
                     gate("G11", False, "repeatable clean executions", f"repeat {repeat} failed")
@@ -329,7 +374,13 @@ def validate(
             )
             active = begin("G12")
             staged = output / "staged-task"
-            stage_package(bundle, config, repository, staged)
+            stage_package(
+                bundle,
+                config,
+                repository,
+                staged,
+                expected_regression_skips=baseline_regression.skipped_names,
+            )
             report.package_hash = package_digest(staged)
             results = benchmark(staged, output / "harbor")
             if package_digest(staged) != report.package_hash:

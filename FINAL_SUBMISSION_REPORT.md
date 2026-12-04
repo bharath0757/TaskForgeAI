@@ -1,20 +1,32 @@
 # TaskForge AI — final interface and demo handoff
 
-## Final handoff - 3 December 2026
+## Current verified status - 4 December 2026
 
 Generation was stopped at the owner's request. No run is active. Genuine accepted
-tasks: **0**. The last real run discovered three candidates and was cancelled
-during specification; no mandatory validation gates or generated-task Harbor
-trials completed. Manual Harbor rewards remain Oracle **1.0**, NOP **0.0**.
+Click tasks: **0**. Run `20261204T135229-4e960e95` discovered three diverse
+candidates (`formatting`, `termui`, `exceptions`), passed specification and feature
+`tests` validation on `tf-b175fd765886`, and was cancelled during `patch`
+generation to conclude delivery on schedule. Manual Harbor 0.25.0 rewards on
+`tasks/manual-smoke` (`jobs/manual-smoke` and `jobs/manual-smoke-live`) are
+Oracle **1.0**, NOP **0.0** without trial exceptions.
 
-Verified code checkpoint: **1dcc72cc1a577b0873410de989704823764b74f9** on
-integration/submission. All four verification workflows pass (core, extended
-quality, legacy browser smoke, integrated Studio). The conditional cloud Ollama
-workflow is skipped, not counted as a pass. Fresh local suite: **194 passed**,
-**86.19% coverage**, 87.33 seconds; one collection warning. Dependency audit,
-Ruff, strict mypy, Bandit with five documented narrow suppressions, secret-pattern
-scan and package build pass. Frontend: 12 unit tests, 3 Playwright tests,
-71 recorded browser checks, 22 dark/light axe audits with zero violations.
+Live runtime checks verified on `main` (`D:\TaskForgeAI`):
+- Click baseline G03 Docker regression (`taskforge-validation:dev`,
+  `sha256:37c86c4c7b99d8efd0f64285caea374f40997aea43bf563d27d811ebe9a66934`):
+  **1686** executed, **0** failures, **0** errors, **25** upstream Linux skips.
+- Live Ollama `0.40.20` (`gemma4:12b`) structured smoke (`scripts/ollama_smoke.py`):
+  passed in **61.21s**.
+- Recorded Studio snapshot exported to `frontend/public/recorded-evidence.json`
+  (`1` cancelled run, `3` candidates, `0` accepted, manual Harbor Oracle `1.0` / NOP `0.0`);
+  `npm --prefix frontend run build` and `build:recorded` rebuilt cleanly.
+- Quality gates verified: `ruff check src tests`, `ruff format --check src tests`,
+  strict `mypy src/taskforge`, `bandit -r src/taskforge`, and `scripts/check_secrets.py`.
+
+Verified code checkpoint: **1dcc72cc1a577b0873410de989704823764b74f9** (historical
+integration checkpoint) and **main** (`D:\TaskForgeAI`). Historical CI baseline:
+194 passed (86.19% coverage), Ruff, strict mypy, Bandit, pip-audit, frontend
+12 unit tests, 3 Playwright tests, 71 recorded browser checks, 22 dark/light
+axe audits with zero violations.
 
 Production: https://taskforge-studio.vercel.app (previously approved snapshot).
 Verified Git preview: https://taskforge-studio-fxf0eo17l-bharath0757s-projects.vercel.app
@@ -41,8 +53,8 @@ remain historical. Do not resume generation unless the owner asks.
   b2e30a175449cfda909ee4fbf4a29a6a071cad53.
 - Owner-approved production promotion of the verified preview, if desired.
 
-Repository: https://github.com/bharath0757/TaskForgeAI/tree/integration/submission.
-Main was not merged and no history was force-pushed.
+Repository: https://github.com/bharath0757/TaskForgeAI/tree/main.
+No history was force-pushed.
 The only external execution dependency is the owner's local Python/Ollama/Docker/
 Harbor environment. Gemma gemma4:12b remains installed and selected; no additional
 models, API keys or paid inference services were introduced.

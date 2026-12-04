@@ -2,7 +2,7 @@ name: Extended quality checks
 on:
   workflow_dispatch:
   push:
-    branches: [integration/submission]
+    branches: [main, integration/submission]
   pull_request:
 permissions:
   contents: read
