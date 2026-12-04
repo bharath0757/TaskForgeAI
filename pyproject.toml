@@ -8,7 +8,6 @@ version = "0.1.0"
 description = "Evidence-first feature-development task generation by GB Solutions"
 requires-python = ">=3.12"
 authors = [{name = "G Bharath, GB Solutions"}]
-readme = "README.md"
 license = "MIT"
 dependencies = []
 
@@ -16,7 +15,6 @@ dependencies = []
 # This keeps the deterministic core installable without network access.
 [project.urls]
 Repository = "https://github.com/bharath0757/TaskForgeAI"
-Documentation = "https://github.com/bharath0757/TaskForgeAI/blob/feature/taskforge-core/README.md"
 
 [project.scripts]
 taskforge = "taskforge.cli:main"
