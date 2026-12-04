@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-04T14:31:27.124Z",
+  "timestamp": "2026-12-04T15:12:26.260Z",
   "target": "local static build",
   "checks": [
     {
@@ -295,7 +295,7 @@
       "method": "GET"
     },
     {
-      "path": "/assets/index-BUK1p9pm.js",
+      "path": "/assets/index-DxeJ4CF1.js",
       "method": "GET"
     },
     {
@@ -315,7 +315,7 @@
       "method": "GET"
     },
     {
-      "path": "/assets/PipelineStudioView-B7mt5ICe.js",
+      "path": "/assets/PipelineStudioView-CPkaJVnu.js",
       "method": "GET"
     },
     {
@@ -323,11 +323,11 @@
       "method": "GET"
     },
     {
-      "path": "/assets/RepositoryExplorerView-a-I4dGBj.js",
+      "path": "/assets/RepositoryExplorerView-FK-m2-E1.js",
       "method": "GET"
     },
     {
-      "path": "/assets/ExecutionConsoleView-nWNl-HJS.js",
+      "path": "/assets/ExecutionConsoleView-DCcC2f_N.js",
       "method": "GET"
     },
     {
@@ -335,7 +335,7 @@
       "method": "GET"
     },
     {
-      "path": "/assets/index-BUK1p9pm.js",
+      "path": "/assets/index-DxeJ4CF1.js",
       "method": "GET"
     },
     {
@@ -355,7 +355,7 @@
       "method": "GET"
     },
     {
-      "path": "/assets/index-BUK1p9pm.js",
+      "path": "/assets/index-DxeJ4CF1.js",
       "method": "GET"
     },
     {

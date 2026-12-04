@@ -18,10 +18,47 @@ export function RepositoryExplorerView({
   const [query, setQuery] = useState('');
   const [familyFilter, setFamilyFilter] = useState('all');
 
-  const repo = useMemo(
-    () => repositoryData ?? deriveRepositoryFromState(state ?? null),
-    [repositoryData, state],
-  );
+  const repo = useMemo(() => {
+    const base = deriveRepositoryFromState(state ?? null);
+    if (!repositoryData) return base;
+    const raw = repositoryData as unknown as Record<string, unknown>;
+    const files = Array.isArray(repositoryData.files) ? repositoryData.files : base.files;
+    const modules = Array.isArray(repositoryData.modules) ? repositoryData.modules : files;
+    const rawSymbols = Array.isArray(repositoryData.symbols) ? repositoryData.symbols : [];
+    const symbols = rawSymbols.map((s) => {
+      const sym = s as unknown as Record<string, unknown>;
+      return {
+        name: String(sym.name ?? ''),
+        kind: String(sym.kind ?? 'symbol'),
+        file: String(sym.file ?? sym.module ?? ''),
+        line: typeof sym.line === 'number' ? sym.line : 0,
+        signature: typeof sym.signature === 'string' ? sym.signature : '',
+        docstring: typeof sym.docstring === 'string' ? sym.docstring : '',
+      };
+    });
+    return {
+      ...base,
+      ...repositoryData,
+      available: typeof raw.available === 'boolean' ? raw.available : true,
+      repository_url: repositoryData.repository_url ?? base.repository_url,
+      baseline: repositoryData.baseline ?? base.baseline,
+      baseline_status: repositoryData.baseline_status ?? base.baseline_status,
+      files,
+      modules,
+      documents: Array.isArray(repositoryData.documents) ? repositoryData.documents : base.documents,
+      tests: Array.isArray(repositoryData.tests) ? repositoryData.tests : base.tests,
+      symbols,
+      testing_conventions: Array.isArray(repositoryData.testing_conventions)
+        ? repositoryData.testing_conventions
+        : base.testing_conventions,
+      feature_families: Array.isArray(repositoryData.feature_families)
+        ? repositoryData.feature_families
+        : base.feature_families,
+      evidence_references: Array.isArray(repositoryData.evidence_references)
+        ? repositoryData.evidence_references
+        : base.evidence_references,
+    };
+  }, [repositoryData, state]);
 
   const safeUrl = safeExternalUrl(repo.repository_url);
   const q = query.trim().toLowerCase();
